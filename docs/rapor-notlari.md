@@ -400,3 +400,33 @@ aynı kullanıcı adı, kısa şifre, boşluklu ad, projesi olan kullanıcıyı 
 Katalog herkese görünür ama ekleme/düzenleme/silme yalnızca yöneticiye açık. `CrudView<T>`'e `DegisiklikYapilabilir` (virtual) kancası,
 `ListeKontrolu`'na `SadeceOkunur` özelliği eklendi: Yeni/Düzenle/Sil kilitli, çift tıklama düzenlemeyi açmaz, arama ve Yenile çalışır,
 kayıt sayısı etiketi "salt okunur" uyarısını gösterir. `ModelKatalogView` yalnızca `oturum.YoneticiMi` döndüren tek satırlık override yazdı (polimorfizm).
+
+---
+
+## Adım 4e — Projeler ekranı
+
+**Eklenen sınıflar**
+
+| Sınıf | Tür / Görev |
+|---|---|
+| `ProjelerView : CrudView<Proje>` | Proje listesi (proje, sahip, veri seti sayısı, açıklama, tarih) |
+| `ProjeFormu : KayitDialogu` | Ekle/düzenle; sahip seçimi, açıklama (`MemoEdit`) |
+| `ProjeServisi` | Yetki + iş kuralları: kimin hangi projeyi görüp değiştirebileceği |
+| `Proje.VeriSetiSayisi` | `[NotMapped]` hesaplanan özellik (liste ve silme uyarısı için) |
+
+**Kurallar:** Yönetici tüm projeleri görür ve sahibi seçer; normal kullanıcı yalnızca kendi projelerini görür, proje kendi adına oluşur
+(sahip kutusu kilitli). Sahip aktif kullanıcı olmalı. Başkasının projesi değiştirilemez/silinemez. Yetki **serviste** denetlenir, ekranın gizlemesine güvenilmez.
+Proje silinince veri setleri (ve onlara bağlı öneri/eğitim) **CASCADE** ile silinir; onay sorusu bunu veri seti sayısıyla açıkça söyler.
+Kullanıcılar ekranındaki "projesi olan kullanıcı silinemez" kuralı artık uygulamada da görülebilir.
+
+**OOP kavramları**
+- **Kalıtım/Template Method/polimorfizm:** `SilmeSorusu`, `VeriGetirAsync`, `SilmeEngeliniBulAsync`, `KayitSilAsync` override'ları (ekran yalnızca farkı yazar).
+- **Katmanlı mimari ve yetki:** ekran → `ProjeServisi` (yetki) → repository. `ProjeServisi` `OturumBilgisi`'ni DI ile alır.
+- **Kapsülleme:** `Proje.Guncelle` doğrulaması; `VeriSetiSayisi` sınıf içinde hesaplanır.
+- **İlişkili tablolar:** Proje–Kullanıcı (N–1, RESTRICT), Proje–VeriSeti (1–N, CASCADE); listede `Kullanici.AdSoyad` ilişkili alan olarak gösterilir.
+
+**Doğrulananlar (gerçek SQLite):** 3 rollü senaryo (başkası adına ekleme, başkasının projesini düzenleme/silme, pasif sahip, kısa ad, olmayan proje),
+liste filtreleme, sahip adayları, cascade (2 veri seti projeyle silindi); %125'te yönetici/normal kullanıcı formu ve listeleri.
+
+**Zorluklar:** `ImageComboBoxItem(string, int)` aşırı yüklemesi sayıyı simge indeksi sandığı için sahip kutusu boş görünüyordu; değer `object` olarak verildi.
+Form yapıcısı eşzamanlı olduğundan sahip adayları liste yüklenirken (`VeriGetirAsync`) önceden alınıp ekranda saklanıyor.

@@ -15,7 +15,7 @@
             new("Tanımlar",         "Kullanıcılar",   Ikon + "bo_user.svg",    typeof(Views.KullanicilarView), YalnizcaYonetici: true),
             new("Tanımlar",         "Model Kataloğu", Ikon + "bo_product.svg", typeof(Views.ModelKatalogView)),
 
-            new("Projeler",         "Projeler",       Ikon + "bo_folder.svg"),
+            new("Projeler",         "Projeler",       Ikon + "bo_folder.svg", typeof(Views.ProjelerView)),
             new("Projeler",         "Veri Setleri",   "svgimages/dashboards/newdatasource.svg"),
 
             new("Öneri ve Eğitim",  "Öneriler",       Ikon + "bo_opportunity.svg"),

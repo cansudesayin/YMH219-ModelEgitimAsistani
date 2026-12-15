@@ -47,7 +47,9 @@ namespace ModelEgitimAsistani.Infrastructure
         public static IServiceCollection AddEkranlar(this IServiceCollection services)
         {
             services.AddSingleton<ModelKatalogServisi>();
+            services.AddSingleton<ProjeServisi>();
             services.AddTransient<KullanicilarView>();
+            services.AddTransient<ProjelerView>();
             services.AddTransient<ModelKatalogView>();
             return services;
         }

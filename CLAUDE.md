@@ -95,6 +95,7 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 - **Silme kuralı:** silinemeyecek kayıt için onay SORULMAZ; `CrudView<T>.SilmeEngeliniBulAsync` onaydan önce çalışır ve nedeni
   Türkçe uyarı olarak gösterir (kendini silme, bağlı kaydı olan kayıt vb.). Yeni CRUD ekranı bağlı kayıt kuralını burada tanımlar.
 - **Salt okunur ekran:** `CrudView<T>.DegisiklikYapilabilir` false ise liste görünür, Yeni/Düzenle/Sil kilitli (ör. Model Kataloğu: değişiklik yalnızca yönetici).
+- **Tuzak:** `ImageComboBoxItem(string, int)` sayıyı SİMGE indeksi sanır; sayısal değer için `(object)id` ver.
 - **Menü yetkisi:** `MenuOgesi.YalnizcaYonetici = true` olan öğeler yönetici olmayanlara hiç gösterilmez.
 - **Katmanlar:** ekran → servis (iş kuralları, ör. `KullaniciServisi`) → repository → veritabanı. İş kuralı ihlali `IsKuraliException`.
 
@@ -102,7 +103,7 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 1. Şablon temizliği, Türkçe kabuk ve menü ✅
 2. Domain + EF Core/SQLite + Qwen kataloğu seed ✅
 3. Generic repository katmanı ✅
-4. CRUD ekranları + giriş ekranı: 4a giriş ✅, 4b ortak altyapı ✅, 4c Kullanıcılar ✅, 4d Model Kataloğu ✅, 4e Projeler
+4. CRUD ekranları + giriş ekranı: 4a giriş ✅, 4b ortak altyapı ✅, 4c Kullanıcılar ✅, 4d Model Kataloğu ✅, 4e Projeler ✅
 5. Veri setleri + DatasetAnalyzer hiyerarşisi + AnalyzerFactory
 6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama kurulumu (D:)
 7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma
