@@ -1,0 +1,62 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.rsuser
+
+# Derleme çıktıları
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+publish/
+*.pubxml.user
+
+# NuGet
+*.nupkg
+*.snupkg
+**/packages/*
+!**/packages/build/
+project.lock.json
+project.fragment.lock.json
+
+# Test / kapsama
+TestResults/
+[Tt]est[Rr]esult*/
+*.coverage
+coverage*.json
+coverage*.xml
+
+# Araçlar
+_ReSharper*/
+*.DotSettings.user
+.idea/
+.vscode/
+*.swp
+
+# DevExpress
+*.dxlicense
+DXSplashScreen*/
+
+# Yerel veritabanı dosyaları
+*.db
+*.db-shm
+*.db-wal
+*.mdf
+*.ldf
+
+# Ortam / sırlar
+.env
+appsettings.*.local.json
+
+# İşletim sistemi
+Thumbs.db
+Desktop.ini
+.DS_Store
