@@ -4,6 +4,7 @@ using DevExpress.XtraBars.Helpers;
 using DevExpress.XtraBars.Navigation;
 using Microsoft.Extensions.DependencyInjection;
 using ModelEgitimAsistani.Navigation;
+using ModelEgitimAsistani.Services.Kimlik;
 using ModelEgitimAsistani.Views;
 
 namespace ModelEgitimAsistani
@@ -23,6 +24,12 @@ namespace ModelEgitimAsistani
         public AccordionShellForm(IServiceProvider serviceProvider) : this()
         {
             Services = serviceProvider;
+
+            // Başlık çubuğunda oturum açan kullanıcı görünsün.
+            var kullanici = serviceProvider.GetRequiredService<OturumBilgisi>().AktifKullanici;
+            if (kullanici is not null)
+                Text = $"{Text} — {kullanici.AdSoyad}";
+
             MenuyuOlustur();
             InitAccentColors();
         }

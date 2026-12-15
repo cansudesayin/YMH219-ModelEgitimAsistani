@@ -200,3 +200,43 @@ Repository<T> ──throws──▶ VeriErisimException
 - WinForms'ta uzun ömürlü `DbContext` eski veri gösterme ve bellek sorunlarına yol açar. Bu yüzden her işlem için
   `IDbContextFactory` ile yeni bağlam açılıyor. Güncelleme de kaydı taze bağlamda okuyup değiştiriyor.
 - SQLite metin karşılaştırması büyük/küçük harfe duyarlı. Kullanıcı adı ve model adı sütunlarına `NOCASE` eklendi.
+
+---
+
+## Adım 4a — Giriş ekranı ve oturum yönetimi
+
+**Eklenen sınıflar**
+
+| Sınıf | Tür / Görev |
+|---|---|
+| `IKimlikDogrulamaServisi` | Giriş işlemini tanımlayan arayüz |
+| `KimlikDogrulamaServisi` | Arayüzün uygulaması: kullanıcıyı bulur, şifreyi hash ile doğrular, son girişi kaydeder |
+| `KimlikDogrulamaException` | Özel istisna (`Exception`'dan türetilmiş) |
+| `OturumBilgisi` | Singleton; aktif kullanıcıyı tutar (`AktifKullanici`, `YoneticiMi`) |
+| `GirisForm` | `XtraForm`'dan türetilmiş giriş penceresi (LayoutControl + DXValidationProvider) |
+
+**OOP kavramları ve yerleri**
+- **Arayüz + bağımlılığın tersine çevrilmesi:** `GirisForm`, `IKimlikDogrulamaServisi`'ne bağımlıdır; somut sınıfı DI verir.
+  Doğrulama yöntemi değişse form değişmez.
+- **Sorumlulukların ayrılması (SRP):** form yalnızca arayüzle ilgilenir; şifre kontrolü serviste, kayıt erişimi repository'dedir.
+- **Kapsülleme:** `OturumBilgisi.AktifKullanici` dışarıdan atanamaz; yalnızca `OturumAc` / `OturumKapat` değiştirir.
+- **Singleton (DI ömrü):** tek `OturumBilgisi` örneği tüm ekranlarca paylaşılır.
+- **Özel istisna ve katmanlı hata yönetimi:** servis `DogrulamaException` / `KimlikDogrulamaException` fırlatır,
+  repository `VeriErisimException` fırlatır; form hepsini yakalayıp Türkçe mesaj gösterir. Beklenmeyen hata için son bir `catch` vardır.
+
+**Güvenlik kararları**
+- Şifre hiçbir yerde düz metin tutulmaz; PBKDF2 hash ile karşılaştırılır.
+- "Kullanıcı yok" ve "şifre yanlış" aynı mesajı verir (kullanıcı adı tahmin edilemesin).
+- Kullanıcı yoksa bile sahte bir hash doğrulaması yapılır (yanıt süresinden kullanıcı varlığı anlaşılmasın).
+- Pasif hesap uyarısı yalnızca doğru şifre girildikten sonra gösterilir.
+
+**Arayüz:** LayoutControl ile hizalı alanlar, boş alanda uyarı simgesi, Enter ile giriş / Esc ile çıkış, işlem sırasında
+düğmeler kilitlenir (çift tıklama engeli), şifreyi göster onay kutusu. Giriş yapılmadan ana pencere açılmaz.
+
+**Doğrulanan senaryolar** (geçici konsol programı): doğru giriş, büyük harfle giriş (`ADMIN`), yanlış şifre,
+olmayan kullanıcı, boş alanlar, pasif hesap (doğru ve yanlış şifreyle), son giriş tarihinin kaydı.
+
+**Karşılaşılan zorluklar**
+- DevExpress `LabelControl` içindeki `<br>` etiketi satır atlatmadı; başlık ve alt başlık ayrı etiketlere bölündü.
+- Hata mesajı alanı gizlenip gösterilince yerleşim kayıyordu; alan sabit yükseklikle her zaman yer ayırıyor.
+- Giriş formu `Application.Run` yerine `ShowDialog` ile açıldı; böylece "Çıkış" ya da pencereyi kapatmak ana formu hiç açmaz.

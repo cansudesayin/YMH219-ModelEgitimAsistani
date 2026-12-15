@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelEgitimAsistani.Data;
 using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
+using ModelEgitimAsistani.Services.Kimlik;
+using ModelEgitimAsistani.Views;
 
 namespace ModelEgitimAsistani.Infrastructure
 {
@@ -27,6 +29,15 @@ namespace ModelEgitimAsistani.Infrastructure
             services.AddSingleton<IRepository<Oneri>, OneriRepository>();
             services.AddSingleton<IRepository<TrainingJob>, EgitimIsiRepository>();
 
+            return services;
+        }
+
+        /// <summary>Giriş/oturum servisleri ve giriş formu.</summary>
+        public static IServiceCollection AddKimlik(this IServiceCollection services)
+        {
+            services.AddSingleton<OturumBilgisi>();                                  // tüm ekranlar aynı oturumu görür
+            services.AddSingleton<IKimlikDogrulamaServisi, KimlikDogrulamaServisi>();
+            services.AddTransient<GirisForm>();
             return services;
         }
     }

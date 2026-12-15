@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModelEgitimAsistani.Data;
 using ModelEgitimAsistani.Infrastructure;
+using ModelEgitimAsistani.Views;
 using System.Globalization;
 
 namespace ModelEgitimAsistani
@@ -29,6 +30,13 @@ namespace ModelEgitimAsistani
             if (!VeritabaniniHazirla(host.Services))
                 return;
 
+            // Önce giriş ekranı; giriş yapılmadan (veya "Çıkış"a basılırsa) ana pencere hiç açılmaz.
+            using (var giris = host.Services.GetRequiredService<GirisForm>())
+            {
+                if (giris.ShowDialog() != DialogResult.OK)
+                    return;
+            }
+
             Application.Run(new AccordionShellForm(host.Services));
         }
 
@@ -41,6 +49,7 @@ namespace ModelEgitimAsistani
                 .ConfigureServices((context, services) =>
                 {
                     services.AddVeriKatmani();   // DbContext, başlatıcı ve repository'ler
+                    services.AddKimlik();        // oturum, giriş servisi ve giriş formu
                 });
         }
 
