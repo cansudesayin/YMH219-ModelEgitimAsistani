@@ -12,7 +12,7 @@
         [
             new("Genel",            "Ana Sayfa",      Ikon + "bo_dashboard.svg"),
 
-            new("Tanımlar",         "Kullanıcılar",   Ikon + "bo_user.svg",    typeof(Views.KullanicilarView)),
+            new("Tanımlar",         "Kullanıcılar",   Ikon + "bo_user.svg",    typeof(Views.KullanicilarView), YalnizcaYonetici: true),
             new("Tanımlar",         "Model Kataloğu", Ikon + "bo_product.svg"),
 
             new("Projeler",         "Projeler",       Ikon + "bo_folder.svg"),

@@ -1,4 +1,4 @@
-using ModelEgitimAsistani.Domain;
+﻿using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
 
 namespace ModelEgitimAsistani.Services.Kimlik
@@ -13,7 +13,7 @@ namespace ModelEgitimAsistani.Services.Kimlik
     ///  - Şifre değiştirirken mevcut şifre doğrulanır.
     /// İhlalde Türkçe mesajlı <see cref="IsKuraliException"/> fırlatılır.
     /// </summary>
-    public class KullaniciServisi(IRepository<Kullanici> kullanicilar, OturumBilgisi oturum)
+    public class KullaniciServisi(IRepository<Kullanici> kullanicilar, IRepository<Proje> projeler, OturumBilgisi oturum)
     {
         const string SonYoneticiMesaji =
             "Sistemde en az bir aktif yönetici bulunmalıdır. Son yönetici silinemez, pasif yapılamaz veya yetkisi alınamaz.";
@@ -47,16 +47,35 @@ namespace ModelEgitimAsistani.Services.Kimlik
             });
         }
 
-        public async Task SilAsync(int id)
+        /// <summary>
+        /// Kullanıcı silinemiyorsa nedenini (Türkçe) döndürür, silinebiliyorsa null.
+        /// Ekran bunu onaydan ÖNCE çağırır; <see cref="SilAsync"/> da aynı kuralı yeniden uygular (güvenlik ağı).
+        /// Kural tek yerde (burada) durur, kod tekrarı yoktur.
+        /// </summary>
+        public async Task<string?> SilmeEngeliniBulAsync(int id)
         {
             if (id == oturum.AktifKullanici?.Id)
-                throw new IsKuraliException("Oturum açtığınız hesabı silemezsiniz.");
+                return "Oturum açtığınız hesabı silemezsiniz.";
 
             var mevcut = await MevcutuGetirAsync(id);
-            if (mevcut.Rol == KullaniciRolu.Yonetici && mevcut.AktifMi)
-                await SonAktifYoneticiDegilseGecAsync();
 
-            // Projesi olan kullanıcı için repository "projeleri olduğu için silinemez" hatası verir.
+            if (mevcut.Rol == KullaniciRolu.Yonetici && mevcut.AktifMi
+                && await kullanicilar.SayAsync(k => k.Rol == KullaniciRolu.Yonetici && k.AktifMi) <= 1)
+                return SonYoneticiMesaji;
+
+            var projeSayisi = await projeler.SayAsync(p => p.KullaniciId == id);
+            if (projeSayisi > 0)
+                return $"Bu kullanıcının {projeSayisi} projesi olduğu için silinemez.\nÖnce projelerini silin ya da kullanıcıyı pasif yapın.";
+
+            return null;
+        }
+
+        public async Task SilAsync(int id)
+        {
+            var engel = await SilmeEngeliniBulAsync(id);
+            if (engel is not null)
+                throw new IsKuraliException(engel);
+
             await kullanicilar.SilAsync(id);
         }
 

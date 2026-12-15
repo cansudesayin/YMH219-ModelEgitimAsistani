@@ -45,10 +45,14 @@ namespace ModelEgitimAsistani
         /// </summary>
         void MenuyuOlustur()
         {
+            // Yönetici olmayan kullanıcıya yalnızca yöneticilere ayrılmış öğeler gösterilmez.
+            var yoneticiMi = Services.GetRequiredService<OturumBilgisi>().YoneticiMi;
+            var gorunenOgeler = MenuTanimlari.Tumu.Where(m => !m.YalnizcaYonetici || yoneticiMi);
+
             navigationAccordion.BeginUpdate();
             try
             {
-                foreach (var grup in MenuTanimlari.Tumu.GroupBy(m => m.Grup))
+                foreach (var grup in gorunenOgeler.GroupBy(m => m.Grup))
                 {
                     var grupElemani = new AccordionControlElement(ElementStyle.Group)
                     {

@@ -63,6 +63,14 @@ namespace ModelEgitimAsistani.Views.Ortak
         protected virtual string? ErisimEngeli => null;
 
         /// <summary>
+        /// Kayıt SİLİNEMEZSE nedenini açıklayan Türkçe mesajı döndürür; silinebiliyorsa null.
+        /// Bu kontrol onay sorusundan ÖNCE yapılır: silinemeyecek bir kayıt için kullanıcıya
+        /// "emin misiniz?" diye sorulmaz, doğrudan nedeni söylenir. Tüm ekranlarda aynı kural geçerlidir.
+        /// Varsayılan: engel yok. Bağlı kaydı veya iş kuralı olan ekranlar bunu ezer.
+        /// </summary>
+        protected virtual Task<string?> SilmeEngeliniBulAsync(T kayit) => Task.FromResult<string?>(null);
+
+        /// <summary>
         /// Silme adımı. Varsayılan: doğrudan repository. Silmeden önce iş kuralı gerekiyorsa
         /// (ör. kullanıcı kendini silemez) alt sınıf bunu ezip servisi çağırır.
         /// </summary>
@@ -156,6 +164,28 @@ namespace ModelEgitimAsistani.Views.Ortak
             var secili = SeciliKayit;
             if (secili is null) return;
 
+            // 1) Önce silinebilir mi diye bak. Silinemiyorsa onay sorma, nedenini söyle.
+            try
+            {
+                var engel = await SilmeEngeliniBulAsync(secili);
+                if (engel is not null)
+                {
+                    Uyari(engel);
+                    return;
+                }
+            }
+            catch (Exception ex) when (ex is VeriErisimException or IsKuraliException)
+            {
+                Uyari(ex.Message);
+                return;
+            }
+            catch (Exception ex)
+            {
+                Hata("Silme kontrolü yapılamadı", $"Beklenmeyen bir hata oluştu: {ex.Message}");
+                return;
+            }
+
+            // 2) Silinebiliyorsa kullanıcıdan onay al.
             var cevap = XtraMessageBox.Show(FindForm(), SilmeSorusu(secili), "Silme Onayı",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
             if (cevap != DialogResult.Yes) return;
@@ -166,7 +196,8 @@ namespace ModelEgitimAsistani.Views.Ortak
             }
             catch (Exception ex) when (ex is VeriErisimException or IsKuraliException)
             {
-                // Örn. "Bu kullanıcının projeleri olduğu için silinemez." / "Kendi hesabınızı silemezsiniz."
+                // Normalde engel onaydan önce yakalanır; buraya yalnızca onay beklerken araya giren değişiklikler düşer
+                // (ör. kayıt başka yerden silindi, bağlı kayıt eklendi).
                 Uyari(ex.Message);
                 return;
             }

@@ -363,3 +363,9 @@ aynı kullanıcı adı, kısa şifre, boşluklu ad, projesi olan kullanıcıyı 
 - Domain sınıfı hata alanını "Şifre" diye adlandırıyor, şifre değiştirme formunda alan "Yeni şifre"; hatanın doğru kutuda işaretlenmesi için `HataAlaniEsle` eklendi.
 - Generic metotta `T?` parametresi tür çıkarımını bozdu; tür argümanı açıkça verildi.
 - Silme kuralı için ayrı servis gerekti: `CrudView<T>` doğrudan repository'yi çağırıyordu; `KayitSilAsync` genişleme noktası eklendi.
+
+### Adım 4c düzeltmeleri
+- **Silme onayı sırası:** `CrudView<T>.SilmeEngeliniBulAsync` (virtual, varsayılan null) onaydan ÖNCE çağrılır; engel varsa yalnızca uyarı gösterilir.
+  Kural `KullaniciServisi.SilmeEngeliniBulAsync` içinde tek yerde durur, `SilAsync` aynı kuralı güvenlik ağı olarak tekrar uygular (Template Method + tek sorumluluk).
+  Artık bağlı kaydı olan her ekran (Proje, Veri Seti...) aynı davranışı bu genişleme noktasıyla alır.
+- **Menü yetkisi:** `MenuOgesi` record'una `YalnizcaYonetici` eklendi; kabuk menüyü kurarken oturumdaki role göre süzer.

@@ -1,4 +1,4 @@
-using ModelEgitimAsistani.Domain;
+﻿using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
 using ModelEgitimAsistani.Services.Kimlik;
 using ModelEgitimAsistani.Views.Ortak;
@@ -42,6 +42,9 @@ namespace ModelEgitimAsistani.Views
             new KullaniciFormu(servis, kayit, kendiHesabi: kayit.Id == oturum.AktifKullanici?.Id);
 
         protected override string KayitAdi(Kullanici kayit) => $"{kayit.AdSoyad} ({kayit.KullaniciAdi})";
+
+        // Kendini silme, son yönetici ve projesi olan kullanıcı kontrolleri serviste; onaydan önce sorulur.
+        protected override Task<string?> SilmeEngeliniBulAsync(Kullanici kayit) => servis.SilmeEngeliniBulAsync(kayit.Id);
 
         // Silme doğrudan repository'ye değil, iş kurallarını uygulayan servise gider.
         protected override Task KayitSilAsync(Kullanici kayit) => servis.SilAsync(kayit.Id);

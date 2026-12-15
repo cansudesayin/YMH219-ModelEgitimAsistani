@@ -92,6 +92,9 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 - Her alt adımdan (4c, 4d...) sonra kullanıcının F5 kontrol sonucunu bekle, sonra devam et.
 - **Derleme:** `dotnet build ... -nodeReuse:false -p:UseSharedCompilation=false` ile çalıştır ve sonunda `dotnet build-server shutdown`
   çalıştır (Visual Studio'da dosya kilitlenmesi olmasın). Visual Studio'nun kendi MSBuild/VBCSCompiler süreçlerine (ebeveyni devenv.exe) DOKUNMA.
+- **Silme kuralı:** silinemeyecek kayıt için onay SORULMAZ; `CrudView<T>.SilmeEngeliniBulAsync` onaydan önce çalışır ve nedeni
+  Türkçe uyarı olarak gösterir (kendini silme, bağlı kaydı olan kayıt vb.). Yeni CRUD ekranı bağlı kayıt kuralını burada tanımlar.
+- **Menü yetkisi:** `MenuOgesi.YalnizcaYonetici = true` olan öğeler yönetici olmayanlara hiç gösterilmez.
 - **Katmanlar:** ekran → servis (iş kuralları, ör. `KullaniciServisi`) → repository → veritabanı. İş kuralı ihlali `IsKuraliException`.
 
 ## Geliştirme planı (her adım ayrı commit)

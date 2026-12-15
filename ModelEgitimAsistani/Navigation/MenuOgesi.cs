@@ -1,4 +1,4 @@
-namespace ModelEgitimAsistani.Navigation
+﻿namespace ModelEgitimAsistani.Navigation
 {
     /// <summary>
     /// Sol menüdeki (Accordion) tek bir öğeyi tanımlar.
@@ -11,5 +11,6 @@ namespace ModelEgitimAsistani.Navigation
     /// Açılacak ekranın tipi (XtraUserControl). Henüz yazılmamış ekranlar için null;
     /// bu durumda "yapım aşamasında" ekranı gösterilir.
     /// </param>
-    public sealed record MenuOgesi(string Grup, string Baslik, string IkonYolu, Type? GorunumTipi = null);
+    /// <param name="YalnizcaYonetici">true ise öğe, yönetici olmayan kullanıcılara menüde HİÇ gösterilmez.</param>
+    public sealed record MenuOgesi(string Grup, string Baslik, string IkonYolu, Type? GorunumTipi = null, bool YalnizcaYonetici = false);
 }
