@@ -1,3 +1,4 @@
+using DevExpress.LookAndFeel;
 using DevExpress.XtraEditors;
 
 namespace ModelEgitimAsistani.Views
@@ -10,16 +11,29 @@ namespace ModelEgitimAsistani.Views
     {
         public YapimAsamasindaView(string baslik)
         {
-            var etiket = new LabelControl
+            Padding = new Padding(24, 20, 24, 0);
+
+            var aciklama = new LabelControl
             {
-                Text = $"<size=+6><b>{baslik}</b></size><br><br>Bu ekran yapım aşamasında.",
-                AllowHtmlString = true,
+                Text = "Bu ekran yapım aşamasında.",
                 AutoSizeMode = LabelAutoSizeMode.None,
-                Dock = DockStyle.Fill,
-                Padding = new Padding(24),
+                Dock = DockStyle.Top,
+                Height = 32,
             };
-            etiket.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Top;
-            Controls.Add(etiket);
+            aciklama.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+
+            var baslikEtiketi = new LabelControl
+            {
+                Text = baslik,
+                AutoSizeMode = LabelAutoSizeMode.None,
+                Dock = DockStyle.Top,
+                Height = 44,
+            };
+            baslikEtiketi.Appearance.Font = new Font(baslikEtiketi.Appearance.Font.FontFamily, 16f, FontStyle.Bold);
+
+            // Dock sırası: önce eklenen en altta kalır.
+            Controls.Add(aciklama);
+            Controls.Add(baslikEtiketi);
         }
     }
 }

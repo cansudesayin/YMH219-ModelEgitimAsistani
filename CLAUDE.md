@@ -1,4 +1,4 @@
-# Yapay Zekâ Destekli Model Eğitim Asistanı
+﻿# Yapay Zekâ Destekli Model Eğitim Asistanı
 
 Nesne Tabanlı Programlama (YMH 219) dersi dönem sonu projesi.
 
@@ -81,7 +81,7 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 1. Şablon temizliği, Türkçe kabuk ve menü ✅
 2. Domain + EF Core/SQLite + Qwen kataloğu seed ✅
 3. Generic repository katmanı ✅
-4. CRUD ekranları + giriş ekranı: 4a giriş ✅, 4b ortak altyapı, 4c Kullanıcılar, 4d Model Kataloğu, 4e Projeler
+4. CRUD ekranları + giriş ekranı: 4a giriş ✅, 4b ortak altyapı ✅, 4c Kullanıcılar, 4d Model Kataloğu, 4e Projeler
 5. Veri setleri + DatasetAnalyzer hiyerarşisi + AnalyzerFactory
 6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama kurulumu (D:)
 7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma

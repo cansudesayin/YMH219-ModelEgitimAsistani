@@ -1,0 +1,178 @@
+using DevExpress.LookAndFeel;
+using DevExpress.Utils;
+using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.DXErrorProvider;
+using DevExpress.XtraLayout;
+using ModelEgitimAsistani.Domain;
+using ModelEgitimAsistani.Repositories;
+
+namespace ModelEgitimAsistani.Views.Ortak
+{
+    /// <summary>
+    /// Ekle / düzenle pencerelerinin SOYUT taban sınıfı. Ortak işi burada bir kez yazılır:
+    ///  - alanların LayoutControl ile hizalanması,
+    ///  - zorunlu alanlarda uyarı simgesi,
+    ///  - Kaydet / Vazgeç düğmeleri ve hata mesajı alanı,
+    ///  - kayıt sırasında hata yönetimi (try/catch).
+    ///
+    /// TEMPLATE METHOD deseni: kayıt akışının iskeleti burada sabittir; yalnızca "ne kaydedilecek"
+    /// adımı (<see cref="KaydetAsync"/>) alt sınıfa bırakılır.
+    /// Alt sınıf: yapıcıda <see cref="AlanEkle"/> ile alanları ekler, <see cref="KaydetAsync"/>'i yazar.
+    /// </summary>
+    public abstract class KayitDialogu : XtraForm
+    {
+        readonly LayoutControl _yerlesim = new();
+        readonly LabelControl _hataEtiketi = new();
+        readonly SimpleButton _kaydetDugmesi = new();
+        readonly SimpleButton _vazgecDugmesi = new();
+        readonly DXValidationProvider _zorunluKontrol = new();
+        readonly DXErrorProvider _hataSaglayici = new();
+
+        /// <summary>Alan adı (başlık) → kontrol. Doğrulama hatasında doğru kutuyu işaretlemek için.</summary>
+        readonly Dictionary<string, Control> _alanlar = new();
+
+        protected KayitDialogu(string baslik, int yukseklik = 420, int genislik = 480)
+        {
+            Text = baslik;
+            ClientSize = new Size(genislik, yukseklik);
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = MinimizeBox = false;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.CenterParent;
+            AcceptButton = _kaydetDugmesi;
+            CancelButton = _vazgecDugmesi;
+
+            _yerlesim.Dock = DockStyle.Fill;
+            _yerlesim.Root.GroupBordersVisible = false;
+            _yerlesim.Root.Padding = new DevExpress.XtraLayout.Utils.Padding(24, 24, 20, 16);
+            Controls.Add(_yerlesim);
+        }
+
+        /// <summary>
+        /// Tek bir alt sınıf adımı: formdaki verileri nesneye aktarıp repository ile kaydeder.
+        /// Doğrulama hatasında <see cref="DogrulamaException"/> fırlatılması yeterlidir; taban sınıf yakalayıp gösterir.
+        /// </summary>
+        protected abstract Task KaydetAsync();
+
+        /// <summary>
+        /// Forma etiketli bir alan ekler. <paramref name="alanAdi"/> etiket olarak görünür ve
+        /// <see cref="DogrulamaException.AlanAdi"/> ile eşleşirse hata bu kutuda işaretlenir.
+        /// <paramref name="zorunlu"/> ise boş bırakılınca uyarı simgesi gösterilir.
+        /// </summary>
+        protected LayoutControlItem AlanEkle(string alanAdi, Control kontrol, bool zorunlu = false, int? yukseklik = null)
+        {
+            var oge = _yerlesim.AddItem(zorunlu ? $"{alanAdi} *" : alanAdi, kontrol);
+            oge.TextLocation = Locations.Top;
+            if (yukseklik is not null)
+            {
+                oge.SizeConstraintsType = SizeConstraintsType.Custom;
+                oge.MinSize = new Size(40, yukseklik.Value);
+                oge.MaxSize = new Size(0, yukseklik.Value);
+            }
+            _alanlar[alanAdi] = kontrol;
+
+            if (zorunlu)
+                _zorunluKontrol.SetValidationRule(kontrol,
+                    new ConditionValidationRule($"{alanAdi} boş bırakılamaz.", ConditionOperator.IsNotBlank) { ErrorType = ErrorType.Warning });
+            return oge;
+        }
+
+        /// <summary>Alanın altına küçük gri bir ipucu yazısı ekler.</summary>
+        protected void IpucuEkle(string metin)
+        {
+            var etiket = new LabelControl { Text = metin, AutoSizeMode = LabelAutoSizeMode.None };
+            etiket.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+            etiket.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
+            var oge = _yerlesim.AddItem(string.Empty, etiket);
+            oge.TextVisible = false;
+            oge.SizeConstraintsType = SizeConstraintsType.Custom;
+            oge.MinSize = new Size(40, 34);
+            oge.MaxSize = new Size(0, 34);
+        }
+
+        // Alt sınıf alanlarını yapıcıda ekler; altbilgi (hata etiketi + düğmeler) pencere açılırken sona eklenir.
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+
+            _hataEtiketi.AutoSizeMode = LabelAutoSizeMode.None;
+            _hataEtiketi.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
+            _hataEtiketi.Appearance.ForeColor = DXSkinColors.ForeColors.Critical;
+            var hataOgesi = _yerlesim.AddItem(string.Empty, _hataEtiketi);
+            hataOgesi.TextVisible = false;
+            hataOgesi.SizeConstraintsType = SizeConstraintsType.Custom;
+            hataOgesi.MinSize = new Size(40, 44);
+            hataOgesi.MaxSize = new Size(0, 44);
+
+            _kaydetDugmesi.Text = "Kaydet";
+            _kaydetDugmesi.ImageOptions.SvgImage = Simgeler.Al("svgimages/outlook inspired/save.svg");
+            _kaydetDugmesi.ImageOptions.SvgImageSize = new Size(18, 18);
+            _kaydetDugmesi.Click += KaydetDugmesi_Click;
+
+            _vazgecDugmesi.Text = "Vazgeç";
+            _vazgecDugmesi.DialogResult = DialogResult.Cancel;
+
+            var kaydetOgesi = _yerlesim.AddItem(string.Empty, _kaydetDugmesi);
+            kaydetOgesi.TextVisible = false;
+            kaydetOgesi.SizeConstraintsType = SizeConstraintsType.Custom;
+            kaydetOgesi.MinSize = new Size(40, 36);
+            kaydetOgesi.MaxSize = new Size(0, 36);
+            var vazgecOgesi = new LayoutControlItem { Control = _vazgecDugmesi, TextVisible = false };
+            _yerlesim.Root.AddItem(vazgecOgesi, kaydetOgesi, DevExpress.XtraLayout.Utils.InsertType.Right);
+            vazgecOgesi.SizeConstraintsType = SizeConstraintsType.Custom;
+            vazgecOgesi.MinSize = new Size(40, 36);
+            vazgecOgesi.MaxSize = new Size(0, 36);
+        }
+
+        async void KaydetDugmesi_Click(object? sender, EventArgs e)
+        {
+            HataTemizle();
+            if (!_zorunluKontrol.Validate())
+                return;   // boş zorunlu alanların yanında uyarı simgesi zaten görünüyor
+
+            Mesgul(true);
+            try
+            {
+                await KaydetAsync();
+                DialogResult = DialogResult.OK;
+            }
+            catch (DogrulamaException ex)
+            {
+                // Hatalı alanın yanında simge göster, imleci oraya götür.
+                if (ex.AlanAdi is not null && _alanlar.TryGetValue(ex.AlanAdi, out var kontrol))
+                {
+                    _hataSaglayici.SetError(kontrol, ex.Message, ErrorType.Warning);
+                    kontrol.Focus();
+                }
+                HataGoster(ex.Message);
+            }
+            catch (Exception ex) when (ex is VeriErisimException or DurumGecisiException)
+            {
+                HataGoster(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                HataGoster($"Beklenmeyen bir hata oluştu: {ex.Message}");
+            }
+            finally
+            {
+                if (!IsDisposed)
+                    Mesgul(false);
+            }
+        }
+
+        void HataGoster(string mesaj) => _hataEtiketi.Text = mesaj;
+
+        void HataTemizle()
+        {
+            _hataEtiketi.Text = string.Empty;
+            _hataSaglayici.ClearErrors();
+        }
+
+        void Mesgul(bool mesgul)
+        {
+            _kaydetDugmesi.Enabled = !mesgul;   // çift tıklamayla iki kez kayıt olmasın
+            UseWaitCursor = mesgul;
+        }
+    }
+}

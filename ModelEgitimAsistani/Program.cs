@@ -1,11 +1,14 @@
-﻿using DevExpress.XtraEditors;
+﻿using DevExpress.LookAndFeel;
+using DevExpress.XtraEditors;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModelEgitimAsistani.Data;
 using ModelEgitimAsistani.Infrastructure;
+using ModelEgitimAsistani.Services.Kimlik;
 using ModelEgitimAsistani.Views;
+using ModelEgitimAsistani.Views.Ortak;
 using System.Globalization;
 
 namespace ModelEgitimAsistani
@@ -25,19 +28,32 @@ namespace ModelEgitimAsistani
 
             ApplicationConfiguration.Initialize();
 
+            // Tek tema, tek vurgu rengi: WXI. DevExpress'in kendi yazıları (arama paneli, Evet/Hayır) Türkçe olsun.
+            UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+            TurkceYerellestirme.Uygula();
+
             var host = CreateHostBuilder().Build();
 
             if (!VeritabaniniHazirla(host.Services))
                 return;
 
-            // Önce giriş ekranı; giriş yapılmadan (veya "Çıkış"a basılırsa) ana pencere hiç açılmaz.
-            using (var giris = host.Services.GetRequiredService<GirisForm>())
-            {
-                if (giris.ShowDialog() != DialogResult.OK)
-                    return;
-            }
+            var oturum = host.Services.GetRequiredService<OturumBilgisi>();
 
-            Application.Run(new AccordionShellForm(host.Services));
+            // Giriş → ana pencere döngüsü. "Çıkış Yap" oturumu kapatıp pencereyi kapatır; bu durumda
+            // giriş ekranı yeniden açılır. Pencere başka şekilde (X ile) kapatılırsa uygulama biter.
+            while (true)
+            {
+                using (var giris = host.Services.GetRequiredService<GirisForm>())
+                {
+                    if (giris.ShowDialog() != DialogResult.OK)
+                        return;
+                }
+
+                Application.Run(new AccordionShellForm(host.Services));
+
+                if (oturum.OturumAcikMi)
+                    return;   // oturum kapatılmadı: kullanıcı pencereyi kapattı
+            }
         }
 
         /// <summary>

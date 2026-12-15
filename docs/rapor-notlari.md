@@ -240,3 +240,52 @@ olmayan kullanıcı, boş alanlar, pasif hesap (doğru ve yanlış şifreyle), s
 - DevExpress `LabelControl` içindeki `<br>` etiketi satır atlatmadı; başlık ve alt başlık ayrı etiketlere bölündü.
 - Hata mesajı alanı gizlenip gösterilince yerleşim kayıyordu; alan sabit yükseklikle her zaman yer ayırıyor.
 - Giriş formu `Application.Run` yerine `ShowDialog` ile açıldı; böylece "Çıkış" ya da pencereyi kapatmak ana formu hiç açmaz.
+
+---
+
+## Adım 4b — Ortak liste/form altyapısı, tema sadeleştirme, Çıkış Yap
+
+**Eklenen sınıflar** (`Views/Ortak/`)
+
+| Sınıf | Tür / Görev |
+|---|---|
+| `CrudView<T>` | **Soyut + generic** CRUD ekranı: yükle, listele, yeni, düzenle, sil, yenile akışı |
+| `ListeKontrolu` | Başlık + kayıt sayısı, düğme çubuğu, arama kutusu, tablo, boş liste mesajı |
+| `KayitDialogu` | **Soyut** ekle/düzenle penceresi: LayoutControl, zorunlu alan simgesi, hata yönetimi |
+| `RozetCizici` | Tablo hücrelerinde renkli, yuvarlak köşeli etiket (uzantı metodu) |
+| `TemaRenkleri` + `Rozet` (record) | Tüm renklerin tek kaynağı; Bekliyor gri, Çalışıyor turuncu, Bitti yeşil |
+| `Simgeler` | SVG simge yükleme yardımcısı |
+| `TurkceYerellestirme` | DevExpress'in İngilizce yazılarını Türkçeleştiren `Localizer` türevleri |
+
+Kabuk formunda tema/vurgu rengi seçicileri kaldırıldı; yerine **Oturum** grubu (kullanıcı adı, rol, Çıkış Yap) eklendi.
+`Program.cs` artık giriş → ana pencere döngüsü çalıştırır: "Çıkış Yap" oturumu kapatıp giriş ekranına döner.
+
+**OOP kavramları ve yerleri**
+- **Template Method (iki yerde):**
+  - `CrudView<T>`: akış sabit; alt sınıf yalnızca `Baslik`, `SutunlariTanimla()`, `YeniDialogOlustur()`,
+    `DuzenleDialogOlustur(T)`, `KayitAdi(T)` adımlarını yazar. Üç CRUD ekranı bu sayede kısa kalır.
+  - `KayitDialogu`: kayıt akışı (doğrula → kaydet → hata yakala) sabit; alt sınıf yalnızca `KaydetAsync()` yazar.
+- **Soyut sınıf + `abstract` / `virtual` üyeler:** `Baslik`, `SutunlariTanimla` zorunlu (abstract);
+  `BosListeMesaji`, `SilmeSorusu`, `VeriGetirAsync` isteğe bağlı özelleştirme (virtual).
+- **Generic sınıf ve kısıt:** `CrudView<T> where T : Varlik`; repository türü derleme zamanında bellidir.
+- **Kompozisyon:** `CrudView<T>` bir `ListeKontrolu` içerir (has-a); liste kontrolü veritabanını bilmez, yalnızca olay yükseltir.
+- **Olay (event) tabanlı iletişim:** `YeniIstendi`, `DuzenleIstendi`, `SilIstendi`, `YenileIstendi`.
+- **Strategy benzeri kullanım:** `RozetKolonuYap(kolon, değer → Rozet)` fonksiyonu dışarıdan verilir; çizici hangi değerin hangi renk olduğunu bilmez.
+- **Uzantı metodu:** `GridView.RozetKolonuYap(...)`.
+- **record:** `Rozet(Metin, Renk)`.
+- **Kalıtım (kütüphane sınıfından):** `TurkceGridYerellestirici : GridLocalizer`, `TurkceEditorYerellestirici : Localizer`.
+
+**Tasarım kurallarının karşılanması**
+- Listelerde arama kutusu (tablonun yerleşik arama paneli), boş listede yönlendirici mesaj, aramada sonuç yoksa ayrı mesaj.
+- Formlarda LayoutControl, zorunlu alanlarda `*` ve uyarı simgesi; sunucu tarafı doğrulama hatası ilgili kutunun yanında işaretlenir.
+- Düğmelerde DevExpress SVG simgeleri; Düzenle/Sil yalnızca satır seçiliyken etkin.
+
+**Karşılaşılan zorluklar**
+- **SVG simgeleri görünmüyordu (1. adımdan beri):** DevExpress yoldaki boşlukları `%20` bekliyor; `"svgimages/business objects/..."`
+  yazılınca `GetSvgImage` hata vermeden `null` dönüyor. `Simgeler.Al()` ile tek noktadan çözüldü, menü simgeleri de düzeldi.
+- **`<br>` satır atlatmıyor** (HTML etiketli `LabelControl`): "yapım aşamasında" ekranında da aynı sorun vardı; iki ayrı etikete bölündü.
+- **.NET 10 WinForms uyarısı WFO1000 (hata olarak):** `Control`'den türeyen sınıftaki herkese açık özellikler için
+  `[DesignerSerializationVisibility(Hidden)]` gerekiyor.
+- Windows'ta `Dock` sırası: önce `Fill`, sonra üstteki paneller eklenmeli (en son eklenen en dışta durur).
+- Tablo hücresini özel çizdirirken (`CustomDrawCell`) önce arka plan boyanmalı, yoksa seçili satır rengi kaybolur.
+- Görsel doğrulama: ekranlar geçici bir programda `DrawToBitmap` ile görüntüye çevrilip incelendi.

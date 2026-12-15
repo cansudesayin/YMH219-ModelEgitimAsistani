@@ -1,11 +1,13 @@
 ﻿using DevExpress.Images;
 using DevExpress.Utils;
-using DevExpress.XtraBars.Helpers;
+using DevExpress.XtraEditors;
 using DevExpress.XtraBars.Navigation;
 using Microsoft.Extensions.DependencyInjection;
+using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Navigation;
 using ModelEgitimAsistani.Services.Kimlik;
 using ModelEgitimAsistani.Views;
+using ModelEgitimAsistani.Views.Ortak;
 
 namespace ModelEgitimAsistani
 {
@@ -31,7 +33,7 @@ namespace ModelEgitimAsistani
                 Text = $"{Text} — {kullanici.AdSoyad}";
 
             MenuyuOlustur();
-            InitAccentColors();
+            OturumGrubunuHazirla();
         }
 
         public IServiceProvider Services { get; private set; } = null!;
@@ -61,7 +63,7 @@ namespace ModelEgitimAsistani
                             Text = oge.Baslik,
                             Tag = oge,
                         };
-                        eleman.ImageOptions.SvgImage = ImageResourceCache.Default.GetSvgImage(oge.IkonYolu);
+                        eleman.ImageOptions.SvgImage = Simgeler.Al(oge.IkonYolu);
                         eleman.ImageOptions.SvgImageSize = new Size(20, 20);
                         grupElemani.Elements.Add(eleman);
 
@@ -98,24 +100,24 @@ namespace ModelEgitimAsistani
                 : (Control)Services.GetRequiredService(oge.GorunumTipi);
         }
 
-        void InitAccentColors()
+        /// <summary>Şerit (ribbon) üzerindeki oturum bilgisi ve "Çıkış Yap" düğmesini hazırlar.</summary>
+        void OturumGrubunuHazirla()
         {
-            SkinHelper.InitTrackWindowsAppMode(bciTrackWindowsAppMode);
-            bciTrackWindowsAppMode.SuperTip = BaslikliIpucu("Bu ayar WXI, Basic ve Bezier temalarında kullanılabilir.");
-            SkinHelper.InitResetToOriginalPalette(bciOriginalPalette);
-            SkinHelper.InitTrackWindowsAccentColor(bciTrackWindowsAccentColor);
-            SkinHelper.InitCustomAccentColor(Ribbon.Manager, bbiCustomColors);
-            bbiCustomColors.SuperTip = BaslikliIpucu("Özel vurgu rengi.");
-            SkinHelper.InitCustomAccentColor2(Ribbon.Manager, bbiCustomColors2);
-            bbiCustomColors2.SuperTip = BaslikliIpucu("Özel vurgu rengi 2.");
+            var kullanici = Services.GetRequiredService<OturumBilgisi>().AktifKullanici;
+            bsiKullanici.Caption = kullanici is null ? "Oturum yok" : $"{kullanici.AdSoyad} ({kullanici.Rol.GorunenAd()})";
+            bsiKullanici.ImageOptions.SvgImage = Simgeler.Al("svgimages/business objects/bo_user.svg");
+            bbiCikis.ImageOptions.SvgImage = Simgeler.Al("svgimages/outlook inspired/close.svg");
         }
 
-        static SuperToolTip BaslikliIpucu(string metin)
+        /// <summary>Oturumu kapatır ve pencereyi kapatır; Program.cs bunu görüp giriş ekranını yeniden açar.</summary>
+        void OnCikisYapClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e)
         {
-            var ipucu = new SuperToolTip();
-            ipucu.Items.Add(metin);
-            ipucu.Items[0].Appearance.FontStyleDelta = FontStyle.Bold;
-            return ipucu;
+            var cevap = XtraMessageBox.Show(this, "Oturumu kapatmak istiyor musunuz?", "Çıkış",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (cevap != DialogResult.Yes) return;
+
+            Services.GetRequiredService<OturumBilgisi>().OturumKapat();
+            Close();
         }
     }
 }

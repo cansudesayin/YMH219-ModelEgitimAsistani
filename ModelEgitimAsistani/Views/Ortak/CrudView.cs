@@ -1,0 +1,172 @@
+using DevExpress.XtraEditors;
+using DevExpress.XtraGrid.Views.Grid;
+using ModelEgitimAsistani.Domain;
+using ModelEgitimAsistani.Repositories;
+
+namespace ModelEgitimAsistani.Views.Ortak
+{
+    /// <summary>
+    /// Bir tablonun liste + ekle + düzenle + sil + yenile ekranının SOYUT taban sınıfı.
+    /// Üç CRUD ekranı (Kullanıcılar, Model Kataloğu, Projeler) aynı akışı paylaşır; bu akış burada bir kez yazılır.
+    ///
+    /// TEMPLATE METHOD: akış sabit (yükle → listele → yeni/düzenle → kaydet → yenile; sil → onay → yenile).
+    /// Alt sınıf yalnızca değişen adımları yazar: sütunlar, ekle/düzenle penceresi, başlık ve mesajlar.
+    /// KOMPOZİSYON: ekranın içinde bir <see cref="ListeKontrolu"/> bulunur (has-a).
+    /// GENERIC: <c>T : Varlik</c> — repository'nin türü derleme zamanında bellidir, dönüştürme (cast) gerekmez.
+    /// </summary>
+    public abstract class CrudView<T> : XtraUserControl where T : Varlik
+    {
+        protected IRepository<T> Repository { get; }
+        protected ListeKontrolu Liste { get; } = new();
+
+        protected CrudView(IRepository<T> repository)
+        {
+            Repository = repository;
+            Dock = DockStyle.Fill;
+            Controls.Add(Liste);
+
+            Liste.YeniIstendi += async (_, _) => await YeniAsync();
+            Liste.DuzenleIstendi += async (_, _) => await DuzenleAsync();
+            Liste.SilIstendi += async (_, _) => await SilAsync();
+            Liste.YenileIstendi += async (_, _) => await YenileAsync();
+        }
+
+        // ------------------------------------------------ Alt sınıfın doldurduğu adımlar
+
+        /// <summary>Ekran başlığı, ör. "Kullanıcılar".</summary>
+        protected abstract string Baslik { get; }
+
+        /// <summary>Tablo sütunlarını tanımlar (<see cref="ListeKontrolu.KolonEkle"/> ile).</summary>
+        protected abstract void SutunlariTanimla();
+
+        /// <summary>Boş "Yeni" penceresi.</summary>
+        protected abstract KayitDialogu YeniDialogOlustur();
+
+        /// <summary>Var olan kaydı düzenleme penceresi.</summary>
+        protected abstract KayitDialogu DuzenleDialogOlustur(T kayit);
+
+        /// <summary>Silme onayında gösterilen kaydın adı.</summary>
+        protected abstract string KayitAdi(T kayit);
+
+        /// <summary>Liste boşken gösterilen yönlendirici mesaj. Alt sınıf özelleştirebilir.</summary>
+        protected virtual string BosListeMesaji =>
+            $"Henüz {Baslik.ToLower()} kaydı yok. Eklemek için \"Yeni\" düğmesine tıklayın.";
+
+        /// <summary>Silmeden önce sorulan soru. Alt sınıf (ör. bağlı kayıtları uyarmak için) ezebilir.</summary>
+        protected virtual string SilmeSorusu(T kayit) =>
+            $"\"{KayitAdi(kayit)}\" kaydını silmek istediğinize emin misiniz?\nBu işlem geri alınamaz.";
+
+        /// <summary>Verileri repository'den alır. Alt sınıf filtre/sıralama için ezebilir.</summary>
+        protected virtual Task<List<T>> VeriGetirAsync() => Repository.ListeleAsync();
+
+        // ------------------------------------------------ Ortak akış
+
+        bool _baslatildi;
+
+        protected override async void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            if (_baslatildi) return;
+            _baslatildi = true;
+
+            Liste.Baslik = Baslik;
+            Liste.BosListeMesaji = BosListeMesaji;
+            SutunlariTanimla();
+            await YenileAsync();
+        }
+
+        protected T? SeciliKayit => Liste.SeciliSatir as T;
+
+        protected async Task YenileAsync(int? seciliId = null)
+        {
+            Liste.Mesgul(true);
+            try
+            {
+                seciliId ??= SeciliKayit?.Id;
+                var veri = await VeriGetirAsync();
+                Liste.VeriKaynagiAta(veri, seciliId);
+            }
+            catch (VeriErisimException ex)
+            {
+                Liste.VeriKaynagiAta(new List<T>());
+                Hata("Liste yüklenemedi", ex.Message);
+            }
+            catch (Exception ex)
+            {
+                Liste.VeriKaynagiAta(new List<T>());
+                Hata("Liste yüklenemedi", $"Beklenmeyen bir hata oluştu: {ex.Message}");
+            }
+            finally
+            {
+                Liste.Mesgul(false);
+            }
+        }
+
+        async Task YeniAsync()
+        {
+            using var dialog = YeniDialogOlustur();
+            if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
+                await YenileAsync();
+        }
+
+        async Task DuzenleAsync()
+        {
+            var secili = SeciliKayit;
+            if (secili is null) return;
+
+            // Listedeki nesne eski olabilir; düzenlemeden önce veritabanından taze halini al.
+            T? taze;
+            try { taze = await Repository.GetirAsync(secili.Id); }
+            catch (VeriErisimException ex) { Hata("Kayıt açılamadı", ex.Message); return; }
+
+            if (taze is null)
+            {
+                Uyari("Bu kayıt artık yok. Başka bir yerden silinmiş olabilir; liste yenileniyor.");
+                await YenileAsync();
+                return;
+            }
+
+            using var dialog = DuzenleDialogOlustur(taze);
+            if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
+                await YenileAsync(secili.Id);
+        }
+
+        async Task SilAsync()
+        {
+            var secili = SeciliKayit;
+            if (secili is null) return;
+
+            var cevap = XtraMessageBox.Show(FindForm(), SilmeSorusu(secili), "Silme Onayı",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+            if (cevap != DialogResult.Yes) return;
+
+            try
+            {
+                await Repository.SilAsync(secili.Id);
+            }
+            catch (VeriErisimException ex)
+            {
+                // Örn. "Bu kullanıcının projeleri olduğu için silinemez."
+                Uyari(ex.Message);
+                return;
+            }
+            catch (Exception ex)
+            {
+                Hata("Silinemedi", $"Beklenmeyen bir hata oluştu: {ex.Message}");
+                return;
+            }
+            await YenileAsync();
+        }
+
+        // ------------------------------------------------ Mesaj yardımcıları
+
+        protected void Uyari(string mesaj) =>
+            XtraMessageBox.Show(FindForm(), mesaj, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+        protected void Hata(string baslik, string mesaj) =>
+            XtraMessageBox.Show(FindForm(), mesaj, baslik, MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+        protected void Bilgi(string mesaj) =>
+            XtraMessageBox.Show(FindForm(), mesaj, "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+}

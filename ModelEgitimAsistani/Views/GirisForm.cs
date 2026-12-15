@@ -1,4 +1,4 @@
-using DevExpress.Images;
+using ModelEgitimAsistani.Views.Ortak;
 using DevExpress.LookAndFeel;
 using DevExpress.Utils;
 using DevExpress.XtraEditors;
@@ -97,7 +97,7 @@ namespace ModelEgitimAsistani.Views
 
             // --- Düğmeler yan yana ---
             _girisDugmesi.Text = "Giriş Yap";
-            _girisDugmesi.ImageOptions.SvgImage = ImageResourceCache.Default.GetSvgImage("svgimages/business objects/bo_user.svg");
+            _girisDugmesi.ImageOptions.SvgImage = Simgeler.Al("svgimages/business objects/bo_user.svg");
             _girisDugmesi.ImageOptions.SvgImageSize = new Size(18, 18);
             _girisDugmesi.Click += GirisDugmesi_Click;
 
