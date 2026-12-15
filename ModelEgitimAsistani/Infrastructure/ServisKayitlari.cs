@@ -1,0 +1,33 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using ModelEgitimAsistani.Data;
+using ModelEgitimAsistani.Domain;
+using ModelEgitimAsistani.Repositories;
+
+namespace ModelEgitimAsistani.Infrastructure
+{
+    /// <summary>
+    /// DI kayıtlarını gruplar halinde toplayan uzantı metotları. Program.cs sade kalır.
+    /// </summary>
+    public static class ServisKayitlari
+    {
+        public static IServiceCollection AddVeriKatmani(this IServiceCollection services)
+        {
+            // WinForms'ta uzun ömürlü tek bir DbContext yerine, her işlem için kısa ömürlü
+            // bağlam üreten bir "fabrika" kullanılır.
+            services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite(VeritabaniBaslatici.BaglantiCumlesi));
+            services.AddTransient<VeritabaniBaslatici>();
+
+            // Repository'ler durum (state) tutmadığı için tek örnek (singleton) yeterlidir.
+            // Ekranlar ARAYÜZÜ ister (IRepository<Proje>), DI somut sınıfı (ProjeRepository) verir.
+            services.AddSingleton<IRepository<Kullanici>, KullaniciRepository>();
+            services.AddSingleton<IRepository<Proje>, ProjeRepository>();
+            services.AddSingleton<IRepository<VeriSeti>, VeriSetiRepository>();
+            services.AddSingleton<IRepository<QwenModel>, QwenModelRepository>();
+            services.AddSingleton<IRepository<Oneri>, OneriRepository>();
+            services.AddSingleton<IRepository<TrainingJob>, EgitimIsiRepository>();
+
+            return services;
+        }
+    }
+}

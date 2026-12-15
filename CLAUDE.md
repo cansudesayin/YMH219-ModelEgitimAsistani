@@ -80,7 +80,7 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 ## Geliştirme planı (her adım ayrı commit)
 1. Şablon temizliği, Türkçe kabuk ve menü ✅
 2. Domain + EF Core/SQLite + Qwen kataloğu seed ✅
-3. Generic repository katmanı
+3. Generic repository katmanı ✅
 4. CRUD ekranları (Kullanıcılar, Model Kataloğu, Projeler) + giriş ekranı
 5. Veri setleri + DatasetAnalyzer hiyerarşisi + AnalyzerFactory
 6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama kurulumu (D:)

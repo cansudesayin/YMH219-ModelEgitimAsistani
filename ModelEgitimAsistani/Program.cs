@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModelEgitimAsistani.Data;
+using ModelEgitimAsistani.Infrastructure;
 using System.Globalization;
 
 namespace ModelEgitimAsistani
@@ -39,10 +40,7 @@ namespace ModelEgitimAsistani
             return Host.CreateDefaultBuilder()
                 .ConfigureServices((context, services) =>
                 {
-                    // WinForms'ta uzun ömürlü tek bir DbContext yerine, her işlem için kısa ömürlü
-                    // bağlam üreten bir "fabrika" kullanılır.
-                    services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite(VeritabaniBaslatici.BaglantiCumlesi));
-                    services.AddTransient<VeritabaniBaslatici>();
+                    services.AddVeriKatmani();   // DbContext, başlatıcı ve repository'ler
                 });
         }
 

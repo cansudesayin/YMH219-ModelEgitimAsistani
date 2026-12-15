@@ -149,3 +149,54 @@ erDiagram
 - Enum'lar veritabanında sayı yerine metin (`"Bekliyor"`) olarak saklanıyor; DB dosyası dışarıdan okunabilir.
 - Şema `EnsureCreated()` ile oluşturuluyor (migration yok). Geliştirme sırasında şema değişirse
   `bin\...\Veri` klasörünü silmek yeterli.
+
+---
+
+## Adım 3 — Generic repository katmanı
+
+**Eklenen sınıflar**
+
+| Sınıf | Tür / Görev |
+|---|---|
+| `IRepository<T> where T : Varlik` | Generic arayüz: `ListeleAsync`, `GetirAsync`, `BulAsync`, `SayAsync`, `EkleAsync`, `GuncelleAsync`, `SilAsync` |
+| `Repository<T>` | Soyut generic taban sınıf; tüm CRUD kodu ve hata çevirisi burada |
+| `KullaniciRepository`, `ProjeRepository`, `VeriSetiRepository`, `QwenModelRepository`, `OneriRepository`, `EgitimIsiRepository` | `Repository<T>`'den türeyen, tabloya özgü kısımları ezen sınıflar |
+| `VeriErisimException` | Kullanıcıya gösterilebilir Türkçe mesajlı veritabanı istisnası |
+| `ServisKayitlari` | `AddVeriKatmani()` DI uzantı metodu |
+
+**OOP kavramları ve yerleri**
+- **Generic arayüz + kısıt:** `IRepository<T> where T : Varlik`. Tek arayüz 6 tablonun hepsine hizmet eder.
+- **Soyut sınıf:** `Repository<T>` doğrudan kullanılamaz; `abstract string VarlikAdi` alt sınıfta yazılmak zorundadır.
+- **Polimorfizm (virtual/override):** alt sınıflar yalnızca farklı olan kısmı ezer:
+  - `IliskileriEkle`: `ProjeRepository` → `Include(Kullanici)`; `EgitimIsiRepository` → `Oneri.QwenModel`, `Oneri.VeriSeti`
+  - `Sirala`: `QwenModelRepository` → aile ve boyuta göre; `KullaniciRepository` → ada göre
+  - `SilmeEngeliMesaji` / `TekrarKayitMesaji`: her tabloya özgü Türkçe mesaj
+- **Template Method deseni:** `ListeleAsync` algoritmanın iskeletini sabit tutar, adımları (`IliskileriEkle`, `Sirala`) alt sınıflara bırakır.
+- **Bağımlılığın tersine çevrilmesi (DIP):** ekranlar `IRepository<Proje>` ister, DI `ProjeRepository` verir.
+- **Kapsülleme korunuyor:** `GuncelleAsync(id, p => p.Guncelle(...))`. Repository özelliklere doğrudan yazmaz,
+  varlığın kendi doğrulayan metodunu çağırır.
+- **Hata yönetimi:** tüm işlemler tek bir `CalistirAsync` metodundan geçer (try/catch tek yerde).
+  `DbUpdateException` / `SqliteException`, `VeriErisimException`'a çevrilir.
+  `DogrulamaException` ve `DurumGecisiException` olduğu gibi formlara ulaşır.
+
+**UML için**
+```
+«interface» IRepository<T>  ◁┄┄  «abstract» Repository<T>  ◁──  KullaniciRepository, ProjeRepository, ...
+Repository<T> ──uses──▶ IDbContextFactory<AppDbContext> ──creates──▶ AppDbContext
+Repository<T> ──throws──▶ VeriErisimException
+```
+
+**Doğrulanan senaryolar** (geçici konsol programıyla, gerçek SQLite dosyası üzerinde)
+- "ADMIN" ile arama "admin" kullanıcısını buluyor (NOCASE); şifre doğrulama doğru/yanlış şifrede çalışıyor.
+- Aynı kullanıcı adı → "Bu kullanıcı adı zaten kullanılıyor."
+- Geçersiz e-posta → `DogrulamaException` ("E-posta adresi geçerli biçimde değil").
+- Projesi olan kullanıcıyı silme → "Bu kullanıcının projeleri olduğu için silinemez."
+- Olmayan kaydı silme → "Proje kaydı bulunamadı..."
+- Bekleyen işi tamamlama → `DurumGecisiException`.
+
+**Karşılaşılan zorluklar**
+- SQLite, `ON DELETE RESTRICT` ihlalini beklenen 787 (FOREIGNKEY) yerine **1811 (CONSTRAINT_TRIGGER)**
+  koduyla bildiriyor. İlk denemede genel hata mesajı çıktı; iki kod da yakalanacak şekilde düzeltildi.
+- WinForms'ta uzun ömürlü `DbContext` eski veri gösterme ve bellek sorunlarına yol açar. Bu yüzden her işlem için
+  `IDbContextFactory` ile yeni bağlam açılıyor. Güncelleme de kaydı taze bağlamda okuyup değiştiriyor.
+- SQLite metin karşılaştırması büyük/küçük harfe duyarlı. Kullanıcı adı ve model adı sütunlarına `NOCASE` eklendi.

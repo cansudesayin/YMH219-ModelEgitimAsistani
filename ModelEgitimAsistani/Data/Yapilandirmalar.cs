@@ -16,7 +16,8 @@ namespace ModelEgitimAsistani.Data
         public void Configure(EntityTypeBuilder<Kullanici> b)
         {
             b.ToTable("Kullanicilar");
-            b.Property(k => k.KullaniciAdi).IsRequired().HasMaxLength(50);
+            // NOCASE: "Admin" ile "admin" aynı kullanıcı adı sayılır (giriş ve benzersizlik kontrolünde).
+            b.Property(k => k.KullaniciAdi).IsRequired().HasMaxLength(50).UseCollation("NOCASE");
             b.HasIndex(k => k.KullaniciAdi).IsUnique();
             b.Property(k => k.AdSoyad).IsRequired().HasMaxLength(100);
             b.Property(k => k.Eposta).HasMaxLength(150);
@@ -68,7 +69,7 @@ namespace ModelEgitimAsistani.Data
         public void Configure(EntityTypeBuilder<QwenModel> b)
         {
             b.ToTable("Modeller");
-            b.Property(m => m.Ad).IsRequired().HasMaxLength(100);
+            b.Property(m => m.Ad).IsRequired().HasMaxLength(100).UseCollation("NOCASE");
             b.HasIndex(m => m.Ad).IsUnique();
             b.Property(m => m.Aile).IsRequired().HasMaxLength(50);
             b.Property(m => m.HuggingFaceId).IsRequired().HasMaxLength(150);
