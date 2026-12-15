@@ -3,6 +3,7 @@ using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using DevExpress.XtraBars.Navigation;
 using Microsoft.Extensions.DependencyInjection;
+using ModelEgitimAsistani.Data;
 using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Navigation;
 using ModelEgitimAsistani.Services.Kimlik;
@@ -107,6 +108,39 @@ namespace ModelEgitimAsistani
             bsiKullanici.Caption = kullanici is null ? "Oturum yok" : $"{kullanici.AdSoyad} ({kullanici.Rol.GorunenAd()})";
             bsiKullanici.ImageOptions.SvgImage = Simgeler.Al("svgimages/business objects/bo_user.svg");
             bbiCikis.ImageOptions.SvgImage = Simgeler.Al("svgimages/outlook inspired/close.svg");
+            bbiSifreDegistir.ImageOptions.SvgImage = Simgeler.Al("svgimages/business objects/bo_security_permission.svg");
+        }
+
+        /// <summary>Şerit düğmesi: oturum açan kullanıcının kendi şifresini değiştirmesi.</summary>
+        void OnSifreDegistirClick(object? sender, DevExpress.XtraBars.ItemClickEventArgs e) => SifreDegistirPenceresiAc();
+
+        void SifreDegistirPenceresiAc()
+        {
+            using var pencere = new SifreDegistirFormu(
+                Services.GetRequiredService<KullaniciServisi>(), Services.GetRequiredService<OturumBilgisi>());
+            if (pencere.ShowDialog(this) == DialogResult.OK)
+                XtraMessageBox.Show(this, "Şifreniz değiştirildi. Bir sonraki girişte yeni şifrenizi kullanın.",
+                    "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        /// <summary>
+        /// Pencere ilk açıldığında: hâlâ varsayılan şifreyi (admin123) kullanan kullanıcıyı uyarır
+        /// ve şifresini hemen değiştirmeyi önerir.
+        /// </summary>
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+
+            var kullanici = Services.GetRequiredService<OturumBilgisi>().AktifKullanici;
+            if (kullanici is null || !kullanici.SifreDogruMu(VeritabaniBaslatici.VarsayilanYoneticiSifresi))
+                return;
+
+            var cevap = XtraMessageBox.Show(this,
+                $"Varsayılan şifreyi ({VeritabaniBaslatici.VarsayilanYoneticiSifresi}) kullanıyorsunuz. " +
+                "Güvenliğiniz için şifrenizi değiştirmeniz önerilir.\n\nŞimdi değiştirmek ister misiniz?",
+                "Güvenlik Uyarısı", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (cevap == DialogResult.Yes)
+                SifreDegistirPenceresiAc();
         }
 
         /// <summary>Oturumu kapatır ve pencereyi kapatır; Program.cs bunu görüp giriş ekranını yeniden açar.</summary>

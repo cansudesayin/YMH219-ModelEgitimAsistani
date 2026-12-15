@@ -246,7 +246,7 @@ namespace ModelEgitimAsistani.Views.Ortak
             if (genislik is not null)
             {
                 kolon.OptionsColumn.FixedWidth = true;
-                kolon.Width = genislik.Value;
+                kolon.Width = Ol(genislik.Value);
             }
             if (bicim is not null)
             {

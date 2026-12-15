@@ -90,12 +90,15 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 - **Zorunlu alan uyarısı `ZorunluAlanKontrolu` ile yapılır** (DXErrorProvider). `DXValidationProvider` simgeyi çizmiyor, KULLANMA.
 - Veritabanı şeması değişirse geliştirme DB'sini sil: `ModelEgitimAsistani/bin/Debug/net10.0-windows/Veri/`.
 - Her alt adımdan (4c, 4d...) sonra kullanıcının F5 kontrol sonucunu bekle, sonra devam et.
+- **Derleme:** `dotnet build ... -nodeReuse:false -p:UseSharedCompilation=false` ile çalıştır ve sonunda `dotnet build-server shutdown`
+  çalıştır (Visual Studio'da dosya kilitlenmesi olmasın). Visual Studio'nun kendi MSBuild/VBCSCompiler süreçlerine (ebeveyni devenv.exe) DOKUNMA.
+- **Katmanlar:** ekran → servis (iş kuralları, ör. `KullaniciServisi`) → repository → veritabanı. İş kuralı ihlali `IsKuraliException`.
 
 ## Geliştirme planı (her adım ayrı commit)
 1. Şablon temizliği, Türkçe kabuk ve menü ✅
 2. Domain + EF Core/SQLite + Qwen kataloğu seed ✅
 3. Generic repository katmanı ✅
-4. CRUD ekranları + giriş ekranı: 4a giriş ✅, 4b ortak altyapı ✅, 4c Kullanıcılar, 4d Model Kataloğu, 4e Projeler
+4. CRUD ekranları + giriş ekranı: 4a giriş ✅, 4b ortak altyapı ✅, 4c Kullanıcılar ✅, 4d Model Kataloğu, 4e Projeler
 5. Veri setleri + DatasetAnalyzer hiyerarşisi + AnalyzerFactory
 6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama kurulumu (D:)
 7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma

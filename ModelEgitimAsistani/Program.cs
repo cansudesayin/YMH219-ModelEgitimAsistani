@@ -66,6 +66,7 @@ namespace ModelEgitimAsistani
                 {
                     services.AddVeriKatmani();   // DbContext, başlatıcı ve repository'ler
                     services.AddKimlik();        // oturum, giriş servisi ve giriş formu
+                    services.AddEkranlar();      // menüden açılan ekranlar
                 });
         }
 

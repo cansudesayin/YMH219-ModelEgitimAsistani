@@ -1,4 +1,4 @@
-using DevExpress.XtraEditors;
+﻿using DevExpress.XtraEditors;
 using DevExpress.XtraGrid.Views.Grid;
 using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
@@ -56,6 +56,18 @@ namespace ModelEgitimAsistani.Views.Ortak
         protected virtual string SilmeSorusu(T kayit) =>
             $"\"{KayitAdi(kayit)}\" kaydını silmek istediğinize emin misiniz?\nBu işlem geri alınamaz.";
 
+        /// <summary>
+        /// null değilse ekran kullanılamaz: liste boş kalır, düğmeler kilitlenir ve bu mesaj gösterilir
+        /// (ör. yönetici olmayan kullanıcı için). Alt sınıf yetki kuralını burada tanımlar.
+        /// </summary>
+        protected virtual string? ErisimEngeli => null;
+
+        /// <summary>
+        /// Silme adımı. Varsayılan: doğrudan repository. Silmeden önce iş kuralı gerekiyorsa
+        /// (ör. kullanıcı kendini silemez) alt sınıf bunu ezip servisi çağırır.
+        /// </summary>
+        protected virtual Task KayitSilAsync(T kayit) => Repository.SilAsync(kayit.Id);
+
         /// <summary>Verileri repository'den alır. Alt sınıf filtre/sıralama için ezebilir.</summary>
         protected virtual Task<List<T>> VeriGetirAsync() => Repository.ListeleAsync();
 
@@ -72,6 +84,14 @@ namespace ModelEgitimAsistani.Views.Ortak
             Liste.Baslik = Baslik;
             Liste.BosListeMesaji = BosListeMesaji;
             SutunlariTanimla();
+
+            if (ErisimEngeli is { } engel)
+            {
+                Liste.BosListeMesaji = engel;
+                Liste.VeriKaynagiAta(new List<T>());
+                Liste.Mesgul(true);   // tüm düğmeler kilitli kalır
+                return;
+            }
             await YenileAsync();
         }
 
@@ -142,11 +162,11 @@ namespace ModelEgitimAsistani.Views.Ortak
 
             try
             {
-                await Repository.SilAsync(secili.Id);
+                await KayitSilAsync(secili);
             }
-            catch (VeriErisimException ex)
+            catch (Exception ex) when (ex is VeriErisimException or IsKuraliException)
             {
-                // Örn. "Bu kullanıcının projeleri olduğu için silinemez."
+                // Örn. "Bu kullanıcının projeleri olduğu için silinemez." / "Kendi hesabınızı silemezsiniz."
                 Uyari(ex.Message);
                 return;
             }

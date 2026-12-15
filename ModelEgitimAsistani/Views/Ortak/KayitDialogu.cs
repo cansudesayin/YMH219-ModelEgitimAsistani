@@ -62,10 +62,23 @@ namespace ModelEgitimAsistani.Views.Ortak
         /// <see cref="DogrulamaException.AlanAdi"/> ile eşleşirse hata bu kutuda işaretlenir.
         /// <paramref name="zorunlu"/> ise boş bırakılınca uyarı simgesi gösterilir.
         /// </summary>
-        protected LayoutControlItem AlanEkle(string alanAdi, Control kontrol, bool zorunlu = false, int? yukseklik = null)
+        /// <param name="yanina">Verilirse alan, o alanın SAĞINA (aynı satıra) eklenir; uzun formları kısaltır.</param>
+        protected LayoutControlItem AlanEkle(string alanAdi, Control kontrol, bool zorunlu = false, int? yukseklik = null,
+                                             LayoutControlItem? yanina = null)
         {
-            var oge = _yerlesim.AddItem(zorunlu ? $"{alanAdi} *" : alanAdi, kontrol);
+            var baslik = zorunlu ? $"{alanAdi} *" : alanAdi;
+            LayoutControlItem oge;
+            if (yanina is null)
+            {
+                oge = _yerlesim.AddItem(baslik, kontrol);
+            }
+            else
+            {
+                oge = new LayoutControlItem { Control = kontrol, Text = baslik };
+                _yerlesim.Root.AddItem(oge, yanina, DevExpress.XtraLayout.Utils.InsertType.Right);
+            }
             oge.TextLocation = Locations.Top;
+            oge.TextVisible = true;   // DevExpress onay kutularının etiketini kendiliğinden gizler; her zaman göster
             if (yukseklik is not null)
             {
                 oge.SizeConstraintsType = SizeConstraintsType.Custom;
@@ -78,6 +91,12 @@ namespace ModelEgitimAsistani.Views.Ortak
                 _zorunlu.Ekle(kontrol, $"{alanAdi} boş bırakılamaz.");
             return oge;
         }
+
+        /// <summary>
+        /// <see cref="DogrulamaException.AlanAdi"/> ile formdaki başlık farklıysa (ör. servis "Şifre" der,
+        /// formda "Yeni şifre" yazar) hatanın hangi kutuda işaretleneceğini elle eşler.
+        /// </summary>
+        protected void HataAlaniEsle(string alanAdi, Control kontrol) => _alanlar[alanAdi] = kontrol;
 
         /// <summary>Alanın altına küçük gri bir ipucu yazısı ekler.</summary>
         protected void IpucuEkle(string metin)
@@ -162,7 +181,7 @@ namespace ModelEgitimAsistani.Views.Ortak
                 }
                 HataGoster(ex.Message);
             }
-            catch (Exception ex) when (ex is VeriErisimException or DurumGecisiException)
+            catch (Exception ex) when (ex is VeriErisimException or DurumGecisiException or IsKuraliException)
             {
                 HataGoster(ex.Message);
             }

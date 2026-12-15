@@ -315,3 +315,51 @@ Kullanıcı testinde giriş ekranında iki sorun bulundu: (1) boş alan uyarıs�
 **OOP:** kompozisyon (`ZorunluAlanKontrolu` ve `FormBoyutlandirma` iki farklı form tarafından paylaşılıyor); kod tekrarı yerine tek sınıf.
 
 **Ders:** görsel testler yüksek DPI modunda (`PerMonitorV2`) ve gerçek ekran ölçeğinde yapılmalı; sabit piksel boyutu yazılmamalı.
+
+---
+
+## Adım 4c — Kullanıcılar ekranı, şifre değiştirme, iş kuralları
+
+**Eklenen / değişen sınıflar**
+
+| Sınıf | Tür / Görev |
+|---|---|
+| `KullanicilarView : CrudView<Kullanici>` | Kullanıcılar listesi; yalnızca sütunlar, pencereler ve yetki kuralı yazıldı |
+| `KullaniciFormu : KayitDialogu` | Ekle/düzenle penceresi; yalnızca alanlar ve `KaydetAsync()` |
+| `SifreDegistirFormu : KayitDialogu` | Oturum açan kullanıcının kendi şifresini değiştirmesi (şeritte "Şifremi Değiştir") |
+| `KullaniciServisi` | **İş kuralları** servisi: ekle, güncelle, sil, şifre değiştir |
+| `IsKuraliException` | Veri geçerli ama kural gereği izin verilmeyen işlem için özel istisna |
+| `EnumKutusu` | Generic metot: her enum için Türkçe adlı açılır kutu (Rol, ileride Uzmanlık/Format) |
+
+`CrudView<T>`'e iki yeni genişleme noktası eklendi: `ErisimEngeli` (yetki) ve `KayitSilAsync` (silmeden önce iş kuralı).
+`KayitDialogu`'na yan yana alan (`yanina`) ve `HataAlaniEsle` eklendi.
+
+**İş kuralları (KullaniciServisi)**
+- Oturum açan kullanıcı kendi hesabını silemez, pasif yapamaz, yönetici yetkisini kaldıramaz.
+- Sistemde her zaman en az bir **aktif yönetici** kalır (son yönetici silinemez / pasif yapılamaz / yetkisi alınamaz).
+- Projesi olan kullanıcı silinemez (repository'nin FK mesajı).
+- Kullanıcı adı benzersiz (büyük/küçük harf duyarsız), boşluk içeremez; şifre en az 6 karakter.
+- Düzenlerken şifre alanı boşsa şifre değişmez. Şifre değiştirirken mevcut şifre doğrulanır, yeni şifre eskisiyle aynı olamaz.
+- Yetki: Kullanıcılar ekranı yalnızca **yöneticilere** açıktır; diğerleri "yalnızca yöneticilere açıktır" mesajı görür, düğmeler kilitlidir.
+- Varsayılan şifre (`admin123`) kullanılıyorsa ana pencere açılırken güvenlik uyarısı çıkar ve şifre değiştirme önerilir.
+
+**OOP kavramları ve yerleri**
+- **Kalıtım + Template Method:** `KullanicilarView`, `CrudView<T>`'ten; `KullaniciFormu` ve `SifreDegistirFormu`, `KayitDialogu`'ndan türer.
+  Üç sınıf da kısa: ortak akış taban sınıflarda.
+- **Polimorfizm (override):** `ErisimEngeli`, `BosListeMesaji`, `KayitSilAsync`, `SutunlariTanimla`, `YeniDialogOlustur`, `KaydetAsync`.
+- **Katmanlı mimari / sorumlulukların ayrılması:** ekran → `KullaniciServisi` (kurallar) → `IRepository<Kullanici>` (veri). Ekran kural bilmez, repository yetki bilmez.
+- **Bağımlılık enjeksiyonu:** `KullanicilarView` yapıcısı (primary constructor) servis, repository ve oturumu DI'dan alır.
+- **Generic metot:** `EnumKutusu.Olustur<T>() where T : struct, Enum`.
+- **Kapsülleme:** şifre hiçbir ekrana taşınmaz; yalnızca `SifreDegistir` / `SifreDogruMu` kullanılır.
+- **Özel istisna hiyerarşisi:** `DogrulamaException` (girdi hatası), `IsKuraliException` (kural ihlali), `VeriErisimException` (veritabanı) — her biri ekranda farklı şekilde ele alınır.
+
+**Doğrulanan senaryolar** (gerçek SQLite, geçici program): 20 servis senaryosu (kendini silme/pasif yapma/yetki kaldırma, son yönetici koruması,
+aynı kullanıcı adı, kısa şifre, boşluklu ad, projesi olan kullanıcıyı silme, şifre değiştirme hataları) ve %125 ölçekte 6 ekran/hata durumu
+(liste, yönetici olmayan erişimi, boş zorunlu alan, şifre tekrarı uyuşmuyor, kendi hesabı düzenleme, yanlış mevcut şifre).
+
+**Karşılaşılan zorluklar**
+- Uzun form (7 alan) %125'te çok yükseliyordu; Rol/Durum ve Şifre/Şifre tekrarı **yan yana** yerleştirilerek kısaltıldı.
+- DevExpress, `CheckEdit` içeren yerleşim öğesinin etiketini kendiliğinden gizliyor; `TextVisible = true` ile zorlandı.
+- Domain sınıfı hata alanını "Şifre" diye adlandırıyor, şifre değiştirme formunda alan "Yeni şifre"; hatanın doğru kutuda işaretlenmesi için `HataAlaniEsle` eklendi.
+- Generic metotta `T?` parametresi tür çıkarımını bozdu; tür argümanı açıkça verildi.
+- Silme kuralı için ayrı servis gerekti: `CrudView<T>` doğrudan repository'yi çağırıyordu; `KayitSilAsync` genişleme noktası eklendi.

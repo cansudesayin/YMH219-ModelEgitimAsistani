@@ -1,4 +1,4 @@
-namespace ModelEgitimAsistani.Domain
+﻿namespace ModelEgitimAsistani.Domain
 {
     /// <summary>
     /// Kullanıcının girdiği bir değer kurala uymadığında fırlatılır (ör. boş ad, geçersiz e-posta).
@@ -15,6 +15,12 @@ namespace ModelEgitimAsistani.Domain
             AlanAdi = alanAdi;
         }
     }
+
+    /// <summary>
+    /// Bir iş kuralı ihlal edilmek üzere olduğunda fırlatılır (ör. "Kendi hesabınızı silemezsiniz",
+    /// "Son yöneticiyi silemezsiniz"). Veri geçerlidir ama kural gereği işleme izin verilmez.
+    /// </summary>
+    public class IsKuraliException(string mesaj) : Exception(mesaj);
 
     /// <summary>
     /// Bir eğitim işinin izin verilmeyen bir duruma geçirilmeye çalışıldığında fırlatılır

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ModelEgitimAsistani.Data;
 using ModelEgitimAsistani.Domain;
@@ -38,6 +38,14 @@ namespace ModelEgitimAsistani.Infrastructure
             services.AddSingleton<OturumBilgisi>();                                  // tüm ekranlar aynı oturumu görür
             services.AddSingleton<IKimlikDogrulamaServisi, KimlikDogrulamaServisi>();
             services.AddTransient<GirisForm>();
+            services.AddSingleton<KullaniciServisi>();   // kullanıcı iş kuralları (kendini silemez, son yönetici...)
+            return services;
+        }
+
+        /// <summary>Menüden açılan ekranlar. Her açılışta yeni örnek üretilir (transient).</summary>
+        public static IServiceCollection AddEkranlar(this IServiceCollection services)
+        {
+            services.AddTransient<KullanicilarView>();
             return services;
         }
     }

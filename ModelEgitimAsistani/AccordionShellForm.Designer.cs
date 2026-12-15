@@ -32,6 +32,7 @@
             ribbonControl1 = new DevExpress.XtraBars.Ribbon.RibbonControl();
             bsiKullanici = new DevExpress.XtraBars.BarStaticItem();
             bbiCikis = new DevExpress.XtraBars.BarButtonItem();
+            bbiSifreDegistir = new DevExpress.XtraBars.BarButtonItem();
             ribbonPageGenel = new DevExpress.XtraBars.Ribbon.RibbonPage();
             ribbonPageGroupOturum = new DevExpress.XtraBars.Ribbon.RibbonPageGroup();
             navigationAccordion = new DevExpress.XtraBars.Navigation.AccordionControl();
@@ -45,9 +46,9 @@
             // 
             ribbonControl1.ApplicationButtonText = "Dosya";
             ribbonControl1.ExpandCollapseItem.Id = 0;
-            ribbonControl1.Items.AddRange(new DevExpress.XtraBars.BarItem[] { ribbonControl1.ExpandCollapseItem, bsiKullanici, bbiCikis });
+            ribbonControl1.Items.AddRange(new DevExpress.XtraBars.BarItem[] { ribbonControl1.ExpandCollapseItem, bsiKullanici, bbiSifreDegistir, bbiCikis });
             ribbonControl1.Location = new Point(0, 0);
-            ribbonControl1.MaxItemId = 3;
+            ribbonControl1.MaxItemId = 4;
             ribbonControl1.MdiMergeStyle = DevExpress.XtraBars.Ribbon.RibbonMdiMergeStyle.Always;
             ribbonControl1.Name = "ribbonControl1";
             ribbonControl1.Pages.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPage[] { ribbonPageGenel });
@@ -60,6 +61,13 @@
             bsiKullanici.Caption = "Kullanıcı";
             bsiKullanici.Id = 1;
             bsiKullanici.Name = "bsiKullanici";
+            // 
+            // bbiSifreDegistir
+            // 
+            bbiSifreDegistir.Caption = "Şifremi Değiştir";
+            bbiSifreDegistir.Id = 3;
+            bbiSifreDegistir.Name = "bbiSifreDegistir";
+            bbiSifreDegistir.ItemClick += OnSifreDegistirClick;
             // 
             // bbiCikis
             // 
@@ -77,6 +85,7 @@
             // ribbonPageGroupOturum
             // 
             ribbonPageGroupOturum.ItemLinks.Add(bsiKullanici);
+            ribbonPageGroupOturum.ItemLinks.Add(bbiSifreDegistir);
             ribbonPageGroupOturum.ItemLinks.Add(bbiCikis);
             ribbonPageGroupOturum.Name = "ribbonPageGroupOturum";
             ribbonPageGroupOturum.Text = "Oturum";
@@ -132,6 +141,7 @@
         private DevExpress.XtraBars.Navigation.NavigationFrame viewNavigationFrame;
         private DevExpress.XtraBars.BarStaticItem bsiKullanici;
         private DevExpress.XtraBars.BarButtonItem bbiCikis;
+        private DevExpress.XtraBars.BarButtonItem bbiSifreDegistir;
         private DevExpress.XtraBars.Ribbon.RibbonPage ribbonPageGenel;
         private DevExpress.XtraBars.Ribbon.RibbonPageGroup ribbonPageGroupOturum;
     }
