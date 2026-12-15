@@ -75,7 +75,21 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 ## Mimari notlar
 - Menü yapısı `Navigation/MenuTanimlari.cs` içinde tanımlıdır. Yeni ekran: oraya `GorunumTipi` ver ve
   `Program.cs` içinde DI'a kaydet. `GorunumTipi` null ise `YapimAsamasindaView` gösterilir.
-- WinForms tasarımcısı generic taban sınıflarını açamaz; CRUD ekranlarında ortak davranış composition ile paylaşılır.
+- WinForms tasarımcısı generic taban sınıfları açamaz. Bu yüzden CRUD ekranları **koddan** kurulur (.Designer.cs yok):
+  `CrudView<T>` (soyut, generic, Template Method) içinde `ListeKontrolu` (composition) bulunur; ekle/düzenle pencereleri
+  `KayitDialogu`'ndan türetilir. Yeni CRUD ekranı = `CrudView<T>` + `KayitDialogu` alt sınıfı (bkz. `Views/Ortak/`).
+- **SVG simgeleri her zaman `Simgeler.Al(yol)` ile yüklenir** (DevExpress yoldaki boşlukları `%20` ister; aksi halde
+  sessizce null döner ve simge görünmez). Doğrudan `ImageResourceCache...GetSvgImage` ÇAĞIRMA.
+- Renkler yalnızca `TemaRenkleri` sınıfından alınır (vurgu = WXI'nın birincil rengi; durum renkleri gri/turuncu/yeşil).
+- Tema değiştirme arayüzü kaldırıldı (tek vurgu rengi kuralı). DevExpress yazıları `TurkceYerellestirme` ile Türkçe.
+- **Ekran ölçeklendirmesi (DPI):** kullanıcının ekranı %125; uygulama PerMonitorV2 çalışır. Koddan verilen sabit pikseller
+  kendiliğinden büyümez: kontrol boyutları `LogicalToDeviceUnits(px)` ile ölçeklenir; **pencere yüksekliği sabit yazılmaz**,
+  `FormBoyutlandirma.Uygula(...)` ile LayoutControl'ün istediği boyuta göre hesaplanır; LayoutControl'de `AutoScroll = false`.
+  Yeni form/ekran yazınca görsel testi **yüksek DPI modunda** yap (`Application.SetHighDpiMode(PerMonitorV2)`) ve hata
+  yollarını (boş alan, yanlış giriş) da dene; yoksa sorun gizli kalır.
+- **Zorunlu alan uyarısı `ZorunluAlanKontrolu` ile yapılır** (DXErrorProvider). `DXValidationProvider` simgeyi çizmiyor, KULLANMA.
+- Veritabanı şeması değişirse geliştirme DB'sini sil: `ModelEgitimAsistani/bin/Debug/net10.0-windows/Veri/`.
+- Her alt adımdan (4c, 4d...) sonra kullanıcının F5 kontrol sonucunu bekle, sonra devam et.
 
 ## Geliştirme planı (her adım ayrı commit)
 1. Şablon temizliği, Türkçe kabuk ve menü ✅
