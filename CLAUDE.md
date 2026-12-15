@@ -56,6 +56,17 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 - **docs/rapor-notlari.md:** her adım sonunda eklenen sınıflar, kullanılan OOP kavramları ve yerleri,
   karşılaşılan zorluklar (ER şeması ve UML için malzeme).
 
+## Arayüz tasarım kuralları (arayüz kalitesi 10 puan — 4. adımdan itibaren TÜM ekranlarda)
+- **WXI teması**, **tek bir vurgu rengi**; her yerde tutarlı (ekranlara özel renk/tema yok).
+- Menü öğeleri ve Ribbon düğmelerinde **DevExpress SVG simgeleri**.
+- **Ana sayfa:** 4 özet kartı (Toplam Proje, Veri Seti, Bekleyen Eğitim, Tamamlanan Eğitim),
+  durum grafiği ve son işlemler listesi.
+- **Listeler:** arama kutusu; duruma göre renkli etiketler (Bekliyor **gri**, Çalışıyor **turuncu**,
+  Bitti **yeşil**); boş listede yönlendirici mesaj (ör. "Henüz proje yok. Eklemek için 'Yeni' düğmesine tıklayın.").
+- **Formlar:** LayoutControl ile hizalı alanlar; zorunlu alanlarda uyarı simgesi (DXErrorProvider).
+- **Eğitim ekranı:** canlı ilerleme çubuğu ve epoch'a göre düşen loss grafiği.
+- **Öneri ekranı:** önerilen model büyük bir kartta, gerekçesi ve "Ollama" / "Kural tabanlı" etiketiyle.
+
 ## Ollama kurulumu (6. adım)
 - Önce kullanıcıya ne yapılacağını söyle, onay al.
 - `OLLAMA_MODELS = D:\Ollama\models` (kullanıcı ortam değişkeni); program mümkünse D:'ye kurulsun.
