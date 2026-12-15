@@ -69,24 +69,30 @@ namespace ModelEgitimAsistani.Views.Ortak
 
         // ---------------------------------------------------------------- Düzen
 
+        /// <summary>
+        /// %100 ekran ölçeğindeki piksel değerini geçerli ölçeğe çevirir (%125'te 36 → 45).
+        /// Koddan verilen sabit boyutlar kendiliğinden büyümez; bu yüzden hepsi buradan geçer.
+        /// </summary>
+        int Ol(int piksel) => LogicalToDeviceUnits(piksel);
+
         void YerlesimiKur()
         {
             // Dock sırası: önce Fill, sonra üstteki paneller (en son eklenen en üstte durur).
             _tabloPaneli.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
             _tabloPaneli.Dock = DockStyle.Fill;
-            _tabloPaneli.Padding = new Padding(16, 4, 16, 16);
+            _tabloPaneli.Padding = new Padding(Ol(16), Ol(4), Ol(16), Ol(16));
             _tabloPaneli.Controls.Add(Tablo);
 
             _dugmeCubugu.Dock = DockStyle.Top;
-            _dugmeCubugu.Height = 48;
-            _dugmeCubugu.Padding = new Padding(16, 4, 0, 4);
+            _dugmeCubugu.Height = Ol(48);
+            _dugmeCubugu.Padding = new Padding(Ol(16), Ol(4), 0, Ol(4));
             _dugmeCubugu.WrapContents = false;
             _dugmeCubugu.Controls.AddRange([YeniDugmesi, DuzenleDugmesi, SilDugmesi, YenileDugmesi]);
 
             _baslikPaneli.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
             _baslikPaneli.Dock = DockStyle.Top;
-            _baslikPaneli.Height = 56;
-            _baslikPaneli.Padding = new Padding(16, 12, 16, 0);
+            _baslikPaneli.Height = Ol(56);
+            _baslikPaneli.Padding = new Padding(Ol(16), Ol(12), Ol(16), 0);
 
             _baslikEtiketi.Dock = DockStyle.Left;
             _baslikEtiketi.AutoSizeMode = LabelAutoSizeMode.Horizontal;
@@ -110,11 +116,11 @@ namespace ModelEgitimAsistani.Views.Ortak
             var dugme = new SimpleButton
             {
                 Text = metin,
-                Size = new Size(104, 36),
-                Margin = new Padding(0, 0, 8, 0),
+                Size = new Size(Ol(104), Ol(36)),
+                Margin = new Padding(0, 0, Ol(8), 0),
             };
             dugme.ImageOptions.SvgImage = Simgeler.Al(ikonYolu);
-            dugme.ImageOptions.SvgImageSize = new Size(18, 18);
+            dugme.ImageOptions.SvgImageSize = new Size(Ol(18), Ol(18));
             dugme.Click += tiklama;
             return dugme;
         }
@@ -123,7 +129,7 @@ namespace ModelEgitimAsistani.Views.Ortak
         public SimpleButton EkDugmeEkle(string metin, string ikonYolu, EventHandler tiklama, int genislik = 140)
         {
             var dugme = DugmeOlustur(metin, ikonYolu, tiklama);
-            dugme.Width = genislik;
+            dugme.Width = Ol(genislik);
             _dugmeCubugu.Controls.Add(dugme);
             return dugme;
         }
@@ -140,7 +146,7 @@ namespace ModelEgitimAsistani.Views.Ortak
             Gorunum.OptionsView.ShowIndicator = false;
             Gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
             Gorunum.FocusRectStyle = DrawFocusRectStyle.RowFocus;
-            Gorunum.RowHeight = 34;
+            Gorunum.RowHeight = Ol(34);
 
             // Arama kutusu: tablonun yerleşik arama paneli, her zaman görünür.
             Gorunum.OptionsFind.AlwaysVisible = true;

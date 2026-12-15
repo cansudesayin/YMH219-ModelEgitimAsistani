@@ -1,12 +1,11 @@
-using ModelEgitimAsistani.Views.Ortak;
 using DevExpress.LookAndFeel;
 using DevExpress.Utils;
 using DevExpress.XtraEditors;
-using DevExpress.XtraEditors.DXErrorProvider;
 using DevExpress.XtraLayout;
 using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
 using ModelEgitimAsistani.Services.Kimlik;
+using ModelEgitimAsistani.Views.Ortak;
 
 namespace ModelEgitimAsistani.Views
 {
@@ -14,11 +13,14 @@ namespace ModelEgitimAsistani.Views
     /// Uygulama açılışında gösterilen giriş penceresi.
     ///
     /// Tasarım kuralları: alanlar LayoutControl ile hizalı, zorunlu alanlarda uyarı simgesi
-    /// (DXValidationProvider), hata mesajları Türkçe ve formun altında gösterilir.
-    /// Form, doğrulama işini kendisi yapmaz; <see cref="IKimlikDogrulamaServisi"/>'ne devreder.
+    /// (<see cref="ZorunluAlanKontrolu"/>), hata mesajları Türkçe ve formun altında gösterilir.
+    /// Pencere boyutu içeriğe göre hesaplanır; hiçbir ekran ölçeğinde kaydırma çubuğu çıkmaz.
+    /// Form, kimlik doğrulamayı kendisi yapmaz; <see cref="IKimlikDogrulamaServisi"/>'ne devreder.
     /// </summary>
     public class GirisForm : XtraForm
     {
+        const int MantiksalGenislik = 460;   // %100 ölçekte piksel; geçerli DPI'a göre büyütülür
+
         readonly IKimlikDogrulamaServisi _servis;
         readonly OturumBilgisi _oturum;
 
@@ -29,21 +31,21 @@ namespace ModelEgitimAsistani.Views
         readonly LabelControl _hataEtiketi = new();
         readonly SimpleButton _girisDugmesi = new();
         readonly SimpleButton _cikisDugmesi = new();
-        readonly DXValidationProvider _dogrulama = new();
+        readonly ZorunluAlanKontrolu _zorunlu;
 
         public GirisForm(IKimlikDogrulamaServisi servis, OturumBilgisi oturum)
         {
             _servis = servis;
             _oturum = oturum;
+            _zorunlu = new ZorunluAlanKontrolu(this);
             FormuKur();
             YerlesimiKur();
-            DogrulamaKurallariniKur();
         }
 
         void FormuKur()
         {
             Text = "Giriş";
-            ClientSize = new Size(420, 360);
+            ClientSize = new Size(LogicalToDeviceUnits(MantiksalGenislik), LogicalToDeviceUnits(360));  // OnLoad'da içeriğe göre düzeltilir
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -55,13 +57,14 @@ namespace ModelEgitimAsistani.Views
         void YerlesimiKur()
         {
             _yerlesim.Dock = DockStyle.Fill;
+            _yerlesim.AutoScroll = false;   // kaydırma çubuğu hiç çıkmasın; pencere zaten içeriğe göre boyutlanıyor
             Controls.Add(_yerlesim);
             _yerlesim.Root.GroupBordersVisible = false;
             _yerlesim.Root.Padding = new DevExpress.XtraLayout.Utils.Padding(28);
 
             // --- Başlık ve alt başlık ---
             var baslik = new LabelControl { AutoSizeMode = LabelAutoSizeMode.None, Text = "Model Eğitim Asistanı" };
-            baslik.Appearance.Font = new Font(baslik.Appearance.Font.FontFamily, 18f, FontStyle.Bold);
+            baslik.Appearance.Font = new Font(baslik.Appearance.Font.FontFamily, 16f, FontStyle.Bold);
             var baslikOgesi = _yerlesim.AddItem(string.Empty, baslik);
             baslikOgesi.TextVisible = false;
             SabitYukseklik(baslikOgesi, 40);
@@ -76,11 +79,13 @@ namespace ModelEgitimAsistani.Views
             _kullaniciAdiKutusu.Properties.NullValuePrompt = "Kullanıcı adınız";
             _kullaniciAdiKutusu.Properties.MaxLength = 50;
             AlanEkle("Kullanıcı adı", _kullaniciAdiKutusu);
+            _zorunlu.Ekle(_kullaniciAdiKutusu, "Kullanıcı adı boş bırakılamaz.");
 
             _sifreKutusu.Properties.NullValuePrompt = "Şifreniz";
             _sifreKutusu.Properties.UseSystemPasswordChar = true;
             _sifreKutusu.Properties.MaxLength = 100;
             AlanEkle("Şifre", _sifreKutusu);
+            _zorunlu.Ekle(_sifreKutusu, "Şifre boş bırakılamaz.");
 
             _sifreGoster.Text = "Şifreyi göster";
             _sifreGoster.CheckedChanged += (_, _) => _sifreKutusu.Properties.UseSystemPasswordChar = !_sifreGoster.Checked;
@@ -120,25 +125,39 @@ namespace ModelEgitimAsistani.Views
 
         static void SabitYukseklik(LayoutControlItem oge, int yukseklik)
         {
+            // Değerler %100 ölçek içindir; DevExpress bunları ekran ölçeğine göre kendisi büyütür.
             oge.SizeConstraintsType = SizeConstraintsType.Custom;
             oge.MinSize = new Size(40, yukseklik);
             oge.MaxSize = new Size(0, yukseklik);   // 0 = genişlikte sınır yok
         }
 
-        void DogrulamaKurallariniKur()
+        // ---------------------------------------------------------------- Boyutlandırma
+
+        protected override void OnLoad(EventArgs e)
         {
-            // Zorunlu alan boşsa kutunun yanında uyarı simgesi çıkar.
-            _dogrulama.SetValidationRule(_kullaniciAdiKutusu,
-                new ConditionValidationRule("Kullanıcı adı boş bırakılamaz.", ConditionOperator.IsNotBlank) { ErrorType = ErrorType.Warning });
-            _dogrulama.SetValidationRule(_sifreKutusu,
-                new ConditionValidationRule("Şifre boş bırakılamaz.", ConditionOperator.IsNotBlank) { ErrorType = ErrorType.Warning });
+            base.OnLoad(e);
+            FormBoyutlandirma.Uygula(this, _yerlesim, MantiksalGenislik);
         }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            // Yerleşim ilk çizimden sonra kesinleşir; gerekirse bir kez daha düzelt ve ortala.
+            if (FormBoyutlandirma.Uygula(this, _yerlesim, MantiksalGenislik))
+                CenterToScreen();
+            _kullaniciAdiKutusu.Focus();
+        }
+
+        // ---------------------------------------------------------------- Giriş işlemi
 
         async void GirisDugmesi_Click(object? sender, EventArgs e)
         {
             _hataEtiketi.Text = string.Empty;
-            if (!_dogrulama.Validate())
+            if (!_zorunlu.Dogrula())
+            {
+                _hataEtiketi.Text = "Lütfen kullanıcı adınızı ve şifrenizi girin.";
                 return;
+            }
 
             Mesgul(true);
             try

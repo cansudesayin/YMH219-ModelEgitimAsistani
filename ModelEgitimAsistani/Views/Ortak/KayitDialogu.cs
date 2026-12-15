@@ -1,7 +1,6 @@
-using DevExpress.LookAndFeel;
+﻿using DevExpress.LookAndFeel;
 using DevExpress.Utils;
 using DevExpress.XtraEditors;
-using DevExpress.XtraEditors.DXErrorProvider;
 using DevExpress.XtraLayout;
 using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
@@ -25,16 +24,19 @@ namespace ModelEgitimAsistani.Views.Ortak
         readonly LabelControl _hataEtiketi = new();
         readonly SimpleButton _kaydetDugmesi = new();
         readonly SimpleButton _vazgecDugmesi = new();
-        readonly DXValidationProvider _zorunluKontrol = new();
-        readonly DXErrorProvider _hataSaglayici = new();
+        readonly ZorunluAlanKontrolu _zorunlu;
+        readonly int _mantiksalGenislik;
 
         /// <summary>Alan adı (başlık) → kontrol. Doğrulama hatasında doğru kutuyu işaretlemek için.</summary>
         readonly Dictionary<string, Control> _alanlar = new();
 
-        protected KayitDialogu(string baslik, int yukseklik = 420, int genislik = 480)
+        /// <param name="genislik">%100 ekran ölçeğindeki genişlik; geçerli ölçeğe göre büyütülür. Yükseklik içeriğe göre hesaplanır.</param>
+        protected KayitDialogu(string baslik, int genislik = 480)
         {
+            _mantiksalGenislik = genislik;
+            _zorunlu = new ZorunluAlanKontrolu(this);
             Text = baslik;
-            ClientSize = new Size(genislik, yukseklik);
+            ClientSize = new Size(LogicalToDeviceUnits(genislik), LogicalToDeviceUnits(400));   // OnLoad'da içeriğe göre düzeltilir
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
             ShowInTaskbar = false;
@@ -43,6 +45,7 @@ namespace ModelEgitimAsistani.Views.Ortak
             CancelButton = _vazgecDugmesi;
 
             _yerlesim.Dock = DockStyle.Fill;
+            _yerlesim.AutoScroll = false;   // kaydırma çubuğu çıkmasın; pencere içeriğe göre boyutlanır
             _yerlesim.Root.GroupBordersVisible = false;
             _yerlesim.Root.Padding = new DevExpress.XtraLayout.Utils.Padding(24, 24, 20, 16);
             Controls.Add(_yerlesim);
@@ -72,8 +75,7 @@ namespace ModelEgitimAsistani.Views.Ortak
             _alanlar[alanAdi] = kontrol;
 
             if (zorunlu)
-                _zorunluKontrol.SetValidationRule(kontrol,
-                    new ConditionValidationRule($"{alanAdi} boş bırakılamaz.", ConditionOperator.IsNotBlank) { ErrorType = ErrorType.Warning });
+                _zorunlu.Ekle(kontrol, $"{alanAdi} boş bırakılamaz.");
             return oge;
         }
 
@@ -122,13 +124,27 @@ namespace ModelEgitimAsistani.Views.Ortak
             vazgecOgesi.SizeConstraintsType = SizeConstraintsType.Custom;
             vazgecOgesi.MinSize = new Size(40, 36);
             vazgecOgesi.MaxSize = new Size(0, 36);
+
+            // Tüm alanlar ve altbilgi eklendi: pencereyi içeriğin istediği boyuta getir.
+            FormBoyutlandirma.Uygula(this, _yerlesim, _mantiksalGenislik);
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            // Yerleşim ilk çizimden sonra kesinleşir; gerekirse bir kez daha düzelt ve ortala.
+            if (FormBoyutlandirma.Uygula(this, _yerlesim, _mantiksalGenislik) && Owner is not null)
+                CenterToParent();
         }
 
         async void KaydetDugmesi_Click(object? sender, EventArgs e)
         {
             HataTemizle();
-            if (!_zorunluKontrol.Validate())
-                return;   // boş zorunlu alanların yanında uyarı simgesi zaten görünüyor
+            if (!_zorunlu.Dogrula())
+            {
+                HataGoster("Lütfen * ile işaretli zorunlu alanları doldurun.");
+                return;   // boş alanların yanında uyarı simgesi görünüyor
+            }
 
             Mesgul(true);
             try
@@ -141,7 +157,7 @@ namespace ModelEgitimAsistani.Views.Ortak
                 // Hatalı alanın yanında simge göster, imleci oraya götür.
                 if (ex.AlanAdi is not null && _alanlar.TryGetValue(ex.AlanAdi, out var kontrol))
                 {
-                    _hataSaglayici.SetError(kontrol, ex.Message, ErrorType.Warning);
+                    _zorunlu.HataGoster(kontrol, ex.Message);
                     kontrol.Focus();
                 }
                 HataGoster(ex.Message);
@@ -166,7 +182,7 @@ namespace ModelEgitimAsistani.Views.Ortak
         void HataTemizle()
         {
             _hataEtiketi.Text = string.Empty;
-            _hataSaglayici.ClearErrors();
+            _zorunlu.Temizle();
         }
 
         void Mesgul(bool mesgul)

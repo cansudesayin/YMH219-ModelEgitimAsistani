@@ -289,3 +289,29 @@ Kabuk formunda tema/vurgu rengi seçicileri kaldırıldı; yerine **Oturum** gru
 - Windows'ta `Dock` sırası: önce `Fill`, sonra üstteki paneller eklenmeli (en son eklenen en dışta durur).
 - Tablo hücresini özel çizdirirken (`CustomDrawCell`) önce arka plan boyanmalı, yoksa seçili satır rengi kaybolur.
 - Görsel doğrulama: ekranlar geçici bir programda `DrawToBitmap` ile görüntüye çevrilip incelendi.
+
+---
+
+## Adım 4b düzeltmesi — Ekran ölçeklendirmesi ve uyarı simgeleri
+
+Kullanıcı testinde giriş ekranında iki sorun bulundu: (1) boş alan uyarısı ve "Kullanıcı adı veya şifre hatalı." mesajı görünmüyordu,
+(2) pencere küçük kalıyor, kaydırma çubuğu çıkıyor, düğmeler görünmüyordu.
+
+**Kök nedenler**
+- **Ölçeklendirme:** Windows %125 ölçekte. DevExpress yerleşim öğelerini büyütüyor (ölçüm: 40→50, 44→55, 36→45 piksel),
+  ama koddan verilen pencere boyutu (420×360) büyümüyordu. İçerik 421 piksel istiyor, pencere 360 veriyordu → kaydırma çubuğu;
+  hata mesajı alanı tam kesik bölgede kaldığı için hiç görünmüyordu. Önceki testler ölçeklendirmesiz çalıştığı için sorun yakalanmamıştı.
+- **Uyarı simgesi:** `DXValidationProvider.Validate()` doğru çalışıyor (false dönüyor) ama bu projede simgeyi hiç çizmiyor.
+  Yalnızca `ConditionValidationRule` yolu denenmemişti; ayrı bir deneyle `DXErrorProvider.SetError` yönteminin çizdiği doğrulandı.
+
+**Çözüm**
+- `FormBoyutlandirma`: pencere yüksekliği `LayoutControl.Root.MinSize`'dan (zaten DPI'a göre ölçeklenmiş) hesaplanır; genişlik `LogicalToDeviceUnits`
+  ile büyütülür. `OnLoad` ve `OnShown`'da uygulanır; `AutoScroll = false`.
+- `ZorunluAlanKontrolu`: `DXErrorProvider` ile boş zorunlu alanların yanında uyarı simgesi; yazmaya başlayınca kalkar. Giriş formu ve `KayitDialogu` ortak kullanır.
+- Giriş formu boş alanda ayrıca "Lütfen kullanıcı adınızı ve şifrenizi girin." mesajını gösterir.
+- `ListeKontrolu`: tüm sabit pikseller `LogicalToDeviceUnits` ile ölçeklenir (aynı sorun liste ekranlarında da çıkacaktı).
+- `KayitDialogu` yapıcısından yükseklik parametresi kaldırıldı; yükseklik içerikten hesaplanır.
+
+**OOP:** kompozisyon (`ZorunluAlanKontrolu` ve `FormBoyutlandirma` iki farklı form tarafından paylaşılıyor); kod tekrarı yerine tek sınıf.
+
+**Ders:** görsel testler yüksek DPI modunda (`PerMonitorV2`) ve gerçek ekran ölçeğinde yapılmalı; sabit piksel boyutu yazılmamalı.
