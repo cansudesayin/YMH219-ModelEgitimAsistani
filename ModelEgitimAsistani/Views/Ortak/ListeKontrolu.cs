@@ -237,7 +237,7 @@ namespace ModelEgitimAsistani.Views.Ortak
         // ---------------------------------------------------------------- Sütun yardımcıları
 
         /// <summary>Tabloya bir sütun ekler. <paramref name="alan"/> noktalı yol olabilir (ör. "Kullanici.AdSoyad").</summary>
-        public GridColumn KolonEkle(string alan, string baslik, int? genislik = null, string? bicim = null)
+        public GridColumn KolonEkle(string alan, string baslik, int? genislik = null, string? bicim = null, bool sayisal = false)
         {
             var kolon = Gorunum.Columns.AddField(alan);
             kolon.Caption = baslik;
@@ -250,7 +250,7 @@ namespace ModelEgitimAsistani.Views.Ortak
             }
             if (bicim is not null)
             {
-                kolon.DisplayFormat.FormatType = FormatType.DateTime;
+                kolon.DisplayFormat.FormatType = sayisal ? FormatType.Numeric : FormatType.DateTime;
                 kolon.DisplayFormat.FormatString = bicim;
             }
             return kolon;

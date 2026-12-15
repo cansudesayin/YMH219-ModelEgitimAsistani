@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelEgitimAsistani.Data;
 using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
+using ModelEgitimAsistani.Services;
 using ModelEgitimAsistani.Services.Kimlik;
 using ModelEgitimAsistani.Views;
 
@@ -45,7 +46,9 @@ namespace ModelEgitimAsistani.Infrastructure
         /// <summary>Menüden açılan ekranlar. Her açılışta yeni örnek üretilir (transient).</summary>
         public static IServiceCollection AddEkranlar(this IServiceCollection services)
         {
+            services.AddSingleton<ModelKatalogServisi>();
             services.AddTransient<KullanicilarView>();
+            services.AddTransient<ModelKatalogView>();
             return services;
         }
     }

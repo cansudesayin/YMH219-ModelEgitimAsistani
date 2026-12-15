@@ -369,3 +369,29 @@ aynı kullanıcı adı, kısa şifre, boşluklu ad, projesi olan kullanıcıyı 
   Kural `KullaniciServisi.SilmeEngeliniBulAsync` içinde tek yerde durur, `SilAsync` aynı kuralı güvenlik ağı olarak tekrar uygular (Template Method + tek sorumluluk).
   Artık bağlı kaydı olan her ekran (Proje, Veri Seti...) aynı davranışı bu genişleme noktasıyla alır.
 - **Menü yetkisi:** `MenuOgesi` record'una `YalnizcaYonetici` eklendi; kabuk menüyü kurarken oturumdaki role göre süzer.
+
+---
+
+## Adım 4d — Model Kataloğu ekranı
+
+**Eklenen sınıflar**
+
+| Sınıf | Tür / Görev |
+|---|---|
+| `ModelKatalogView : CrudView<QwenModel>` | Katalog listesi: model, aile, parametre, bağlam, uzmanlık, tahmini LoRA/QLoRA VRAM, Ollama, durum rozeti |
+| `ModelFormu : KayitDialogu` | Ekle/düzenle; `SpinEdit` ile sayı girişi, `EnumKutusu` ile uzmanlık, `MemoEdit` ile açıklama |
+| `ModelKatalogServisi` | Ekle/güncelle/sil + `SilmeEngeliniBulAsync` (önerisi olan model silinemez) |
+
+`ListeKontrolu.KolonEkle`'ye `sayisal` seçeneği eklendi (sayı biçimi: `0.0##`, `N0`).
+
+**OOP kavramları**
+- **Kapsülleme:** tüm doğrulama `QwenModel` içinde (private set + `Guncelle`); form/servis kuralı tekrar yazmaz. Hesaplanan özellikler (`TahminiLoraVramGb`, `BoyutSinifi`) sınıfta saklı, listede doğrudan sütun olarak gösterilir.
+- **Kalıtım + Template Method + Polimorfizm:** `ModelKatalogView` ve `ModelFormu` taban sınıflardan türer; 4c'de eklenen `SilmeEngeliniBulAsync` bu ekranda da kullanıldı (ek kod yok, yalnızca override).
+- **Generic:** `EnumKutusu.Olustur<ModelUzmanligi>()`, `CrudView<QwenModel>`.
+- **Katmanlı mimari:** ekran → `ModelKatalogServisi` → `IRepository<QwenModel>` / `IRepository<Oneri>`.
+
+**Kurallar:** model adı benzersiz (büyük/küçük harf duyarsız); Hugging Face kimliği `kurum/model` biçiminde; parametre 0,1–1000 milyar; bağlam 512–1.048.576; önerilerde kullanılmış model silinemez, pasif yapılabilir (pasif modeller öneri motorunda dikkate alınmaz).
+
+**Doğrulananlar:** 12 modelin seed ile yüklenmesi, kopya ad, hatalı HF kimliği, geçersiz bağlam, önerili modeli silme engeli (gerçek SQLite); %125'te liste, boş form, domain hatasının doğru kutuda gösterimi.
+
+**Zorluklar:** `KolonEkle` biçim verilince sütunu hep tarih yapıyordu → `sayisal` seçeneği. Domain'in hata alan adı ile form başlığı aynı olduğundan `HataAlaniEsle` yalnızca Hugging Face alanında gerekti.
