@@ -40,6 +40,33 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 - `QwenModel` (kapsülleme — doğrulamalı özellikler, private alanlar)
 - `TrainingJob` durum takibi (Bekliyor → Çalışıyor → Bitti geçişleri kontrollü)
 
+## Onaylanan kararlar
+- Veritabanı: **EF Core + SQLite** (tek `.db` dosyası, ilk açılışta oluşturulur ve Qwen kataloğu yüklenir).
+- `LlmRecommender`: **Ollama** üzerinden yerel küçük Qwen (0.5b veya 1.5b). Ollama erişilemezse
+  otomatik olarak `RuleBasedRecommender`'a geri dönülür. C diski dolu: Ollama ve modeller **D:** sürücüsüne
+  kurulacak (6. adımda anlatılacak).
+- **Giriş ekranı** olacak; şifreler hash'lenerek saklanır (düz metin asla).
+
+## Mimari notlar
+- Menü yapısı `Navigation/MenuTanimlari.cs` içinde tanımlıdır. Yeni ekran: oraya `GorunumTipi` ver ve
+  `Program.cs` içinde DI'a kaydet. `GorunumTipi` null ise `YapimAsamasindaView` gösterilir.
+- WinForms tasarımcısı generic taban sınıflarını açamaz; CRUD ekranlarında ortak davranış composition ile paylaşılır.
+
+## Geliştirme planı (her adım ayrı commit)
+1. Şablon temizliği, Türkçe kabuk ve menü ✅
+2. Domain + EF Core/SQLite + Qwen kataloğu seed
+3. Generic repository katmanı
+4. CRUD ekranları (Kullanıcılar, Model Kataloğu, Projeler) + giriş ekranı
+5. Veri setleri + DatasetAnalyzer hiyerarşisi + AnalyzerFactory
+6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama kurulumu (D:)
+7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma
+8. Ana sayfa ve raporlar
+9. Birim testleri (xUnit)
+10. UML, README, son düzenlemeler
+
 ## Çalışma kuralları
 - Her anlamlı adımdan sonra küçük bir git commit at.
+- Commit mesajları Türkçe; **Co-Authored-By satırı EKLEME.**
 - Kod yazmaya, plan kullanıcı tarafından onaylandıktan sonra başla.
+- Kullanıcı kodu sınavda/savunmada açıklayacak: her adımın sonunda ne yapıldığını ve hangi OOP
+  kavramının kullanıldığını kısaca Türkçe özetle. Kodda Türkçe, öğretici XML yorumları kullan.

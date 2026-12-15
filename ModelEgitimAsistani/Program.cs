@@ -1,37 +1,38 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using ModelEgitimAsistani.Infrastructure;
-using System.Windows.Forms;
+using System.Globalization;
 
 namespace ModelEgitimAsistani
 {
     internal static class Program
     {
         /// <summary>
-        /// The main entry point for the application.
+        /// Uygulamanın giriş noktası.
         /// </summary>
-        [System.STAThread]
+        [STAThread]
         static void Main()
         {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
+            // Tarih, sayı ve para biçimleri Türkçe olsun.
+            var turkce = new CultureInfo("tr-TR");
+            CultureInfo.DefaultThreadCurrentCulture = turkce;
+            CultureInfo.DefaultThreadCurrentUICulture = turkce;
+
             ApplicationConfiguration.Initialize();
 
             var host = CreateHostBuilder().Build();
             Application.Run(new AccordionShellForm(host.Services));
         }
 
+        /// <summary>
+        /// Bağımlılık enjeksiyonu (DI) konteyneri burada kurulur.
+        /// Ekranlar ve servisler sonraki adımlarda buraya kaydedilecek.
+        /// </summary>
         static IHostBuilder CreateHostBuilder()
         {
-            var builder = Host.CreateDefaultBuilder()
+            return Host.CreateDefaultBuilder()
                 .ConfigureServices((context, services) =>
                 {
-                    services.AddTransient<Views.DataGridView>();
-                    services.AddTransient<Views.EditFormView>();
-                    services.AddTransient<Views.BarChartView>();
-                    services.AddSingleton<ICommonDataService>(new DataService());
                 });
-            return builder;
         }
     }
 }

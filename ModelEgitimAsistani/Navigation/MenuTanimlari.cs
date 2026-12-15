@@ -1,0 +1,27 @@
+namespace ModelEgitimAsistani.Navigation
+{
+    /// <summary>
+    /// Uygulamanın menü yapısı tek bir yerde tanımlanır.
+    /// Yeni bir ekran eklemek için buraya bir satır eklemek ve ekranı DI'a kaydetmek yeterlidir.
+    /// </summary>
+    public static class MenuTanimlari
+    {
+        const string Ikon = "svgimages/business objects/";
+
+        public static IReadOnlyList<MenuOgesi> Tumu { get; } =
+        [
+            new("Genel",            "Ana Sayfa",      Ikon + "bo_dashboard.svg"),
+
+            new("Tanımlar",         "Kullanıcılar",   Ikon + "bo_user.svg"),
+            new("Tanımlar",         "Model Kataloğu", Ikon + "bo_product.svg"),
+
+            new("Projeler",         "Projeler",       Ikon + "bo_folder.svg"),
+            new("Projeler",         "Veri Setleri",   "svgimages/dashboards/newdatasource.svg"),
+
+            new("Öneri ve Eğitim",  "Öneriler",       Ikon + "bo_opportunity.svg"),
+            new("Öneri ve Eğitim",  "Eğitim İşleri",  Ikon + "bo_task.svg"),
+
+            new("Raporlar",         "Raporlar",       Ikon + "bo_report.svg"),
+        ];
+    }
+}
