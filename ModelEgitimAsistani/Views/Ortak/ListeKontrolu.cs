@@ -174,7 +174,7 @@ namespace ModelEgitimAsistani.Views.Ortak
             // Yalnızca bir SATIRA çift tıklanınca düzenle (başlığa veya boşluğa tıklanınca değil).
             var nokta = Tablo.PointToClient(Cursor.Position);
             var bilgi = Gorunum.CalcHitInfo(nokta);
-            if (bilgi.InRow && bilgi.RowHandle >= 0)
+            if (bilgi.InRow && bilgi.RowHandle >= 0 && !SadeceOkunur)
                 DuzenleIstendi?.Invoke(this, EventArgs.Empty);
         }
 
@@ -214,7 +214,9 @@ namespace ModelEgitimAsistani.Views.Ortak
         /// <summary>Sayaç ve düğme durumlarını yeniler.</summary>
         void Guncelle()
         {
-            _sayiEtiketi.Text = $"{Gorunum.RowCount} kayıt";
+            _sayiEtiketi.Text = SadeceOkunur
+                ? $"{Gorunum.RowCount} kayıt · salt okunur (değişiklik yalnızca yöneticiye açık)"
+                : $"{Gorunum.RowCount} kayıt";
             DugmeDurumlariniGuncelle();
         }
 
@@ -222,14 +224,27 @@ namespace ModelEgitimAsistani.Views.Ortak
         {
             // Düzenle ve Sil yalnızca bir satır seçiliyken çalışır.
             var secili = Gorunum.IsValidRowHandle(Gorunum.FocusedRowHandle) && Gorunum.RowCount > 0;
-            DuzenleDugmesi.Enabled = secili;
-            SilDugmesi.Enabled = secili;
+            DuzenleDugmesi.Enabled = secili && !SadeceOkunur;
+            SilDugmesi.Enabled = secili && !SadeceOkunur;
         }
+
+        /// <summary>
+        /// true ise liste yalnızca görüntülenir: Yeni / Düzenle / Sil kilitli kalır, çift tıklama düzenlemeyi açmaz.
+        /// Arama ve Yenile çalışır. (Yetkisi olmayan kullanıcılar için.)
+        /// </summary>
+        [System.ComponentModel.Browsable(false), System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public bool SadeceOkunur
+        {
+            get => _sadeceOkunur;
+            set { _sadeceOkunur = value; Mesgul(false); }
+        }
+        bool _sadeceOkunur;
 
         /// <summary>Düğmeleri işlem sürerken kilitler / açar.</summary>
         public void Mesgul(bool mesgul)
         {
-            YeniDugmesi.Enabled = YenileDugmesi.Enabled = !mesgul;
+            YeniDugmesi.Enabled = !mesgul && !SadeceOkunur;
+            YenileDugmesi.Enabled = !mesgul;
             if (mesgul) { DuzenleDugmesi.Enabled = false; SilDugmesi.Enabled = false; }
             else DugmeDurumlariniGuncelle();
         }

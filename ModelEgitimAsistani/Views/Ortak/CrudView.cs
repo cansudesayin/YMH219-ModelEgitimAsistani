@@ -63,6 +63,12 @@ namespace ModelEgitimAsistani.Views.Ortak
         protected virtual string? ErisimEngeli => null;
 
         /// <summary>
+        /// false ise ekran salt okunur olur: kayıtlar listelenir ama Yeni/Düzenle/Sil kilitlidir
+        /// (ör. yönetici olmayan kullanıcı için model kataloğu). Varsayılan: herkes değiştirebilir.
+        /// </summary>
+        protected virtual bool DegisiklikYapilabilir => true;
+
+        /// <summary>
         /// Kayıt SİLİNEMEZSE nedenini açıklayan Türkçe mesajı döndürür; silinebiliyorsa null.
         /// Bu kontrol onay sorusundan ÖNCE yapılır: silinemeyecek bir kayıt için kullanıcıya
         /// "emin misiniz?" diye sorulmaz, doğrudan nedeni söylenir. Tüm ekranlarda aynı kural geçerlidir.
@@ -92,6 +98,8 @@ namespace ModelEgitimAsistani.Views.Ortak
             Liste.Baslik = Baslik;
             Liste.BosListeMesaji = BosListeMesaji;
             SutunlariTanimla();
+
+            Liste.SadeceOkunur = !DegisiklikYapilabilir;
 
             if (ErisimEngeli is { } engel)
             {

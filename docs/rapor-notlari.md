@@ -395,3 +395,8 @@ aynı kullanıcı adı, kısa şifre, boşluklu ad, projesi olan kullanıcıyı 
 **Doğrulananlar:** 12 modelin seed ile yüklenmesi, kopya ad, hatalı HF kimliği, geçersiz bağlam, önerili modeli silme engeli (gerçek SQLite); %125'te liste, boş form, domain hatasının doğru kutuda gösterimi.
 
 **Zorluklar:** `KolonEkle` biçim verilince sütunu hep tarih yapıyordu → `sayisal` seçeneği. Domain'in hata alan adı ile form başlığı aynı olduğundan `HataAlaniEsle` yalnızca Hugging Face alanında gerekti.
+
+### Adım 4d düzeltmesi — Model Kataloğu yetkisi
+Katalog herkese görünür ama ekleme/düzenleme/silme yalnızca yöneticiye açık. `CrudView<T>`'e `DegisiklikYapilabilir` (virtual) kancası,
+`ListeKontrolu`'na `SadeceOkunur` özelliği eklendi: Yeni/Düzenle/Sil kilitli, çift tıklama düzenlemeyi açmaz, arama ve Yenile çalışır,
+kayıt sayısı etiketi "salt okunur" uyarısını gösterir. `ModelKatalogView` yalnızca `oturum.YoneticiMi` döndüren tek satırlık override yazdı (polimorfizm).
