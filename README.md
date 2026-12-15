@@ -48,7 +48,12 @@ dotnet run --project ModelEgitimAsistani
 ```
 Ya da `YMH219-ModelEgitimAsistani.slnx` dosyasını Visual Studio'da açıp **F5** tuşuna basın.
 
-Veritabanı ilk açılışta otomatik oluşturulur ve Qwen model kataloğu yüklenir.
+Veritabanı ilk açılışta otomatik oluşturulur (`bin\...\Veri\ModelEgitimAsistani.db`), 12 modellik
+Qwen kataloğu ve varsayılan yönetici hesabı yüklenir:
+
+| Kullanıcı adı | Şifre |
+|---|---|
+| `admin` | `admin123` |
 
 ### Yapay zekâ önerileri için (isteğe bağlı)
 ```bash
