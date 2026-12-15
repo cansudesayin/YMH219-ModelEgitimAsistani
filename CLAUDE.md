@@ -47,6 +47,20 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
   kurulacak (6. adımda anlatılacak).
 - **Giriş ekranı** olacak; şifreler hash'lenerek saklanır (düz metin asla).
 
+## Föy gereksinimleri (zorunlu)
+- **Yapay zekâ zorunlu.** Ollama yoksa kural tabanlı öneriye geçilir, ama bu kullanıcıya **açıkça**
+  gösterilir (hangi stratejinin kullanıldığı ve neden). Demoda Ollama çalışır halde gösterilecek.
+- **Tüm formlarda girdi doğrulama**, anlamlı Türkçe hata/uyarı mesajları.
+- **Veritabanı ve dosya işlemlerinde try/catch** ile düzgün hata yönetimi (kullanıcıya Türkçe mesaj).
+- **README:** tanıtım, kurulum/çalıştırma, kullanılan teknolojiler (güncel tutulacak).
+- **docs/rapor-notlari.md:** her adım sonunda eklenen sınıflar, kullanılan OOP kavramları ve yerleri,
+  karşılaşılan zorluklar (ER şeması ve UML için malzeme).
+
+## Ollama kurulumu (6. adım)
+- Önce kullanıcıya ne yapılacağını söyle, onay al.
+- `OLLAMA_MODELS = D:\Ollama\models` (kullanıcı ortam değişkeni); program mümkünse D:'ye kurulsun.
+- Yalnızca `qwen2.5:0.5b` indirilecek.
+
 ## Mimari notlar
 - Menü yapısı `Navigation/MenuTanimlari.cs` içinde tanımlıdır. Yeni ekran: oraya `GorunumTipi` ver ve
   `Program.cs` içinde DI'a kaydet. `GorunumTipi` null ise `YapimAsamasindaView` gösterilir.
@@ -65,7 +79,7 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 10. UML, README, son düzenlemeler
 
 ## Çalışma kuralları
-- Her anlamlı adımdan sonra küçük bir git commit at.
+- Her anlamlı adımdan sonra küçük bir git commit at; **her adımın sonunda push yap** (GitHub, public repo).
 - Commit mesajları Türkçe; **Co-Authored-By satırı EKLEME.**
 - Kod yazmaya, plan kullanıcı tarafından onaylandıktan sonra başla.
 - Kullanıcı kodu sınavda/savunmada açıklayacak: her adımın sonunda ne yapıldığını ve hangi OOP

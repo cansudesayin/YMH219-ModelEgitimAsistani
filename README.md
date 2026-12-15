@@ -1,0 +1,68 @@
+# Yapay Zekâ Destekli Model Eğitim Asistanı
+
+> Nesne Tabanlı Programlama (YMH 219) dersi dönem sonu projesi
+
+Kullanıcının veri setini analiz edip uygun **Qwen** dil modelini ve **LoRA** ince ayar
+parametrelerini gerekçesiyle öneren, model eğitim süreçlerini yöneten bir Windows masaüstü uygulaması.
+
+> ⚠️ Uygulama gerçek GPU eğitimi yapmaz. Eğitim simüle edilir ya da Google Colab'da çalıştırılmak
+> üzere yapılandırma dosyası dışa aktarılır.
+
+## Özellikler
+
+- Kullanıcı girişi (şifreler hash'lenerek saklanır)
+- Kullanıcı, proje, veri seti, model kataloğu, öneri ve eğitim işi kayıtları için ekleme, listeleme,
+  güncelleme, silme ve raporlama (CRUD)
+- CSV / JSON / TXT veri setlerinin otomatik analizi
+- Model ve LoRA ayarı önerisi
+  - **Yapay zekâ ile:** yerel olarak çalışan Qwen modeli (Ollama)
+  - **Kural tabanlı:** Ollama erişilemezse kullanılır; kullanıcıya açıkça bildirilir
+- Eğitim işi takibi (Bekliyor → Çalışıyor → Bitti), simülasyon ve Colab'a aktarım
+- Grafikler ve PDF / Excel raporları
+
+## Kullanılan teknolojiler
+
+| Alan | Teknoloji |
+|---|---|
+| Dil / Platform | C#, .NET 10, Windows Forms |
+| Arayüz bileşenleri | DevExpress WinForms v26.1 (Ribbon, Accordion, Grid, Chart, Reports) |
+| Veritabanı | SQLite + Entity Framework Core |
+| Bağımlılık yönetimi | Microsoft.Extensions.Hosting (Dependency Injection) |
+| Yapay zekâ | Ollama + Qwen2.5 (0.5B) |
+
+## Kurulum ve çalıştırma
+
+### Gereksinimler
+- Windows 10/11
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- Visual Studio 2026 (veya .NET 10 destekli sürüm)
+- DevExpress WinForms v26.1 (deneme veya lisanslı sürüm kurulu olmalı)
+- *(İsteğe bağlı)* [Ollama](https://ollama.com) ve `qwen2.5:0.5b` modeli
+
+### Adımlar
+```bash
+git clone https://github.com/cansudesayin/YMH219-ModelEgitimAsistani.git
+cd YMH219-ModelEgitimAsistani
+dotnet build YMH219-ModelEgitimAsistani.slnx
+dotnet run --project ModelEgitimAsistani
+```
+Ya da `YMH219-ModelEgitimAsistani.slnx` dosyasını Visual Studio'da açıp **F5** tuşuna basın.
+
+Veritabanı ilk açılışta otomatik oluşturulur ve Qwen model kataloğu yüklenir.
+
+### Yapay zekâ önerileri için (isteğe bağlı)
+```bash
+ollama pull qwen2.5:0.5b
+```
+Ollama çalışmıyorsa uygulama kural tabanlı öneriye geçer ve bunu ekranda belirtir.
+
+## Proje yapısı ve OOP tasarımı
+
+Ayrıntılı geliştirme notları için: [docs/rapor-notlari.md](docs/rapor-notlari.md)
+
+- `DatasetAnalyzer` (soyut sınıf) → `CsvAnalyzer`, `JsonAnalyzer`, `TextAnalyzer`: kalıtım ve polimorfizm
+- `IModelRecommender` (arayüz) → `RuleBasedRecommender`, `LlmRecommender`: Strategy deseni
+- `AnalyzerFactory`: Factory deseni
+- `QwenModel`, `TrainingJob`: kapsülleme ve durum takibi
+
+*Bu README proje ilerledikçe güncellenmektedir.*
