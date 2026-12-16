@@ -65,6 +65,23 @@ Denemek için [`ornek-veriler/`](ornek-veriler/) klasöründe küçük, Türkçe
 soru-cevap (CSV), duygu sınıflandırma (JSON), düz metin (TXT) ve hata mesajını göstermek için bilerek bozulmuş bir JSON.
 **Veri Setleri → Yeni → "..."** ile seçin. Ayrıntılar klasördeki README'de.
 
+### Veri seti analizi
+
+Veri Setleri ekranında bir satır seçip **Analiz Et**'e tıklayın. Uygulama dosyanın uzantısına göre uygun
+analizciyi seçer ve şunları hesaplar: örnek sayısı, örnek başına ortalama ve en yüksek (tahmini) token sayısı,
+dil (Türkçe / İngilizce / karışık), görev türü tahmini ve gerekçesi (soru-cevap, sınıflandırma, sohbet/talimat,
+özetleme, kod üretimi, metin üretimi), sınıflandırmada etiket dağılımı ve uyarılar (az örnek, dengesiz etiket,
+eksik sütun, UTF-8 olmayan dosya vb.). Sonuç kaydedilir; **Analiz Sonucu** düğmesiyle tekrar açılabilir.
+
+| Biçim | Bir örnek nedir? |
+|---|---|
+| CSV | Başlıktan sonraki her satır (ayırıcı `,` `;` veya sekme otomatik bulunur) |
+| JSON | Dizideki her nesne; `{"data": [...]}` gibi sarmalanmış diziler de okunur |
+| JSONL | Her satırdaki bir nesne |
+| TXT | Boş satırla ayrılmış her paragraf (boş satır yoksa her satır) |
+
+Bozuk dosyada (ör. `hatali-ornek.json`) analiz durur ve hatanın yerini söyleyen Türkçe bir mesaj gösterilir.
+
 ## Proje yapısı ve OOP tasarımı
 
 Ayrıntılı geliştirme notları için: [docs/rapor-notlari.md](docs/rapor-notlari.md)

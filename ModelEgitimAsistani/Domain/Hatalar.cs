@@ -23,6 +23,12 @@
     public class IsKuraliException(string mesaj) : Exception(mesaj);
 
     /// <summary>
+    /// Veri seti dosyası analiz edilemediğinde fırlatılır (ör. bozuk JSON, kapanmamış CSV tırnağı,
+    /// dosya bulunamadı). Mesaj kullanıcıya doğrudan gösterilecek Türkçe açıklamadır.
+    /// </summary>
+    public class AnalizException(string mesaj) : Exception(mesaj);
+
+    /// <summary>
     /// Bir eğitim işinin izin verilmeyen bir duruma geçirilmeye çalışıldığında fırlatılır
     /// (ör. "Bitti" durumundaki bir işi yeniden başlatmak).
     /// </summary>

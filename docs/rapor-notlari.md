@@ -474,3 +474,57 @@ yapması yolu bozdu (uygulama kodu değil, test kodu); yol karşılaştırmasın
 - **Çözüm (tek yerde, tüm listeler için):** `ListeKontrolu.KolonEkle` artık `FixedWidth` kullanmıyor; verilen genişlik sütunun **payı** oluyor ve DevExpress `ColumnAutoWidth` ile sütunlar pencere genişliğine orantılı sığdırılıyor. Sığmayan metin "…" ile kısalıyor, üzerine gelince tamamı ipucu olarak görünüyor. Her sütunun en dar hali payının yarısı; rozet sütunu (`RozetKolonuYap`) hiç daralmıyor ki "Analiz bekliyor" gibi etiketler kesilmesin.
 - Model Kataloğu başlıkları kısaltıldı, birimler hücre biçimine taşındı (`"0.0 'GB'"`, `"0.0## 'B'"`).
 - **OOP notu:** Düzeltme ortak bileşende (composition ile kullanılan `ListeKontrolu`) yapıldığı için tüm CRUD ekranları tek değişiklikle düzeldi; ekranlara tek tek dokunmak gerekmedi.
+
+## Adım 5b: Veri seti analizcileri (DatasetAnalyzer hiyerarşisi + AnalyzerFactory)
+
+### Eklenen sınıflar (`Analiz/` klasörü)
+| Sınıf | Görevi | OOP kavramı |
+|---|---|---|
+| `DatasetAnalyzer` (abstract) | Analiz akışı: dosyayı oku → örneklere ayır → token/dil → görev tahmini → sonuç | Soyut sınıf, **Template Method** |
+| `CsvAnalyzer` | CSV ayrıştırma (tırnak, `""`, hücre içi satır sonu, ayırıcı tespiti) | **Kalıtım**, `override` |
+| `JsonAnalyzer` | JSON dizi, `{"data": [...]}`, JSONL; iç içe "messages" yapısı | Kalıtım, `override` |
+| `TextAnalyzer` | Paragraf = örnek; görev tahminini kendi kuralıyla **ezer** | Kalıtım, **polimorfizm** (`override` edilen sanal metot) |
+| `AnalyzerFactory` | Uzantıya göre analizci üretir | **Factory** deseni |
+| `AnalizSonucu`, `VeriOrnegi`, `OkumaSonucu` | Değiştirilemez sonuç / ara veri nesneleri | `record` (değer nesnesi) |
+| `MetinIstatistigi` | Dil tahmini, yaklaşık token, alan adı sadeleştirme | `static` yardımcı sınıf |
+| `AnalizException` | Biçim/dosya hatası (Türkçe mesaj) | Özel istisna (kalıtım) |
+| `AnalizSonucuFormu` | Dört özet kartı + görev tahmini + ayrıntılar | XtraForm, LayoutControl |
+
+### Akış
+`VeriSetleriView` ("Analiz Et") → `VeriSetiServisi.AnalizEtAsync` (yetki kontrolü) → `AnalyzerFactory.Olustur(yol)` →
+`DatasetAnalyzer.Analiz(yol)` (`Task.Run` ile, arayüz donmaz) → `VeriSeti.AnalizSonucunuKaydet(...)` → liste yenilenir, sonuç penceresi açılır.
+
+### Polimorfizm nerede?
+Serviste değişkenin türü soyut `DatasetAnalyzer`'dır; `analizci.Analiz(...)` çağrısı çalışma zamanında hangi nesne
+geldiyse onun `OrnekleriOku` metodunu çalıştırır. Servis "CSV mi JSON mu?" diye `if` yazmaz. Yeni bir biçim (ör. Parquet)
+eklemek = yeni alt sınıf + fabrikaya bir satır; servis ve ekran değişmez (açık/kapalı ilkesi).
+
+### Görev türü tahmini (kural tabanlı)
+- Alan adlarına bakılır (Türkçe harfler sadeleştirilir): `messages` → Sohbet; `instruction` + `output` → Sohbet/Talimat;
+  `kod/code` → Kod Üretimi; `ozet/summary` → Özetleme; `soru` + `cevap` (veya question/answer, prompt/completion) → Soru-Cevap;
+  `etiket/label` alanında az sayıda tekrar eden değer → Sınıflandırma.
+- Alan adı tanınmazsa: iki alanlı veride ilk alanın çoğu "?" ile bitiyorsa Soru-Cevap; tek alan → Metin Üretimi.
+- `TextAnalyzer` bunu ezer: "Soru: ... Cevap: ..." kalıbı varsa Soru-Cevap, yoksa Metin Üretimi.
+- Her tahmin bir **gerekçe** cümlesiyle döner (öneri adımında kullanıcıya gösterilecek).
+
+### Token ve dil
+Gerçek tokenizer yok (Python/GPU gerekmez); Qwen tokenizer'ının ortalamasına göre Türkçe ~3, İngilizce ~4 karakter = 1 token
+tahmini yapılır ve bu, arayüzde açıkça "tahminidir" diye yazılır. Dil, sık bağlaç/zamirler ve ç, ğ, ı, ö, ş, ü harflerinin sayılmasıyla bulunur.
+
+### Hata yönetimi
+- Dosya okuma: `FileNotFound`, `DirectoryNotFound`, `UnauthorizedAccess`, `IOException` → Türkçe `AnalizException`.
+- UTF-8 değilse Windows-1254 (Türkçe) ile okunur ve uyarı eklenir.
+- JSON hatası: `JsonException.LineNumber/BytePositionInLine` ile "4. satır, 3. karakter civarında..." mesajı.
+- CSV: kapanmamış tırnağın açıldığı satır söylenir; sütun sayısı farklı satırlar sayılıp uyarılır.
+- Başkasının veri setini analiz etmek `IsKuraliException` (yetki).
+
+### Karşılaşılan zorluklar
+- **Türkçe "I" sorunu:** Türkçe kültürde `"It".ToLower()` → "ıt" olduğu için İngilizce metin "Karışık" görünüyordu.
+  Türkçe sözcük kontrolü Türkçe kültürle, İngilizce ve harf kontrolü `ToLowerInvariant` ile yapıldı.
+- **Vurgu rengi siyah çıkıyordu:** `DXSkinColors.FillColors.Primary` sembolik bir renktir (RGB 0,0,0); yalnızca DevExpress
+  kontrolleri çözer. HTML metninde ve GDI çiziminde kullanılabilmesi için `TemaRenkleri.Vurgu` temanın renk tablosundan
+  gerçek değeri ("Primary" = 0,103,192) okuyacak şekilde değiştirildi.
+- **Eşit genişlikte kartlar:** kartlar arası boşluk yüzünden son kart geniş kalıyordu; sütun genişlikleri pencere boyutuna göre hesaplandı.
+- **Test düzeneğinde "OK" düğmesi:** `await` sonrası açılan mesaj kutusu İngilizce görünüyordu. Neden: düzenekte WinForms senkronizasyon
+  bağlamı yoktu, devam başka iş parçacığında çalıştı (DevExpress yerelleştirmesi iş parçacığına bağlıdır). Gerçek uygulamada
+  `Application.Run` bağlamı kurduğu için sorun yok; düzenek de `Application.Run` ile çalışacak şekilde düzeltildi.

@@ -1,4 +1,5 @@
-﻿using ModelEgitimAsistani.Domain;
+using ModelEgitimAsistani.Analiz;
+using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
 using ModelEgitimAsistani.Services.Kimlik;
 
@@ -9,9 +10,11 @@ namespace ModelEgitimAsistani.Services
     ///  - Yönetici tüm veri setlerini, diğer kullanıcılar yalnızca KENDİ projelerindeki veri setlerini görür/yönetir.
     ///  - Dosya diskte bulunmalı, okunabilmeli ve en fazla <see cref="EnBuyukDosyaMb"/> MB olmalı.
     ///  - Aynı dosya aynı projeye iki kez eklenemez.
+    ///  - Analiz: dosya uzantısına göre <see cref="AnalyzerFactory"/> uygun analizciyi üretir, sonuç veri setine yazılır.
     /// Dosya işlemleri try/catch ile sarılır; kullanıcıya Türkçe mesaj döner.
     /// </summary>
-    public class VeriSetiServisi(IRepository<VeriSeti> veriSetleri, IRepository<Proje> projeler, OturumBilgisi oturum)
+    public class VeriSetiServisi(IRepository<VeriSeti> veriSetleri, IRepository<Proje> projeler, OturumBilgisi oturum,
+                                 AnalyzerFactory analizciFabrikasi)
     {
         /// <summary>Simülasyon amaçlı masaüstü uygulaması için makul üst sınır.</summary>
         public const int EnBuyukDosyaMb = 50;
@@ -75,6 +78,36 @@ namespace ModelEgitimAsistani.Services
             if (engel is not null)
                 throw new IsKuraliException(engel);
             await veriSetleri.SilAsync(id);
+        }
+
+        /// <summary>
+        /// Veri setini analiz eder ve sonucu kaydeder. Dosya okuma iş parçacığında (Task.Run) yapılır ki
+        /// büyük dosyada arayüz donmasın. Biçim hatası <see cref="AnalizException"/> olarak, Türkçe mesajla gelir.
+        /// </summary>
+        public async Task<AnalizSonucu> AnalizEtAsync(int id)
+        {
+            var mevcut = await MevcutuGetirAsync(id);
+            await ProjeErisiminiDenetleAsync(mevcut.ProjeId,
+                "Bu veri seti size ait bir projede olmadığı için analiz edemezsiniz.");
+
+            // FACTORY + POLİMORFİZM: hangi analizcinin (CSV/JSON/TXT) çalışacağını uzantı belirler;
+            // bu satırlar somut sınıfı bilmez, yalnızca soyut DatasetAnalyzer ile konuşur.
+            DatasetAnalyzer analizci = analizciFabrikasi.Olustur(mevcut.DosyaYolu);
+            AnalizSonucu sonuc;
+            try
+            {
+                sonuc = await Task.Run(() => analizci.Analiz(mevcut.DosyaYolu));
+            }
+            catch (AnalizException) { throw; }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or OutOfMemoryException)
+            {
+                throw new AnalizException($"Dosya analiz edilemedi: {ex.Message}");
+            }
+
+            await veriSetleri.GuncelleAsync(id, v => v.AnalizSonucunuKaydet(
+                sonuc.DosyaBoyutuBayt, sonuc.OrnekSayisi, sonuc.OrtalamaToken, sonuc.MaksimumToken,
+                sonuc.Dil, sonuc.GorevTuru, sonuc.OzetMetni()));
+            return sonuc;
         }
 
         // ------------------------------------------------------------ yardımcılar

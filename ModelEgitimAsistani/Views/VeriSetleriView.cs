@@ -1,4 +1,5 @@
-﻿using ModelEgitimAsistani.Domain;
+﻿using DevExpress.XtraEditors;
+using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
 using ModelEgitimAsistani.Services;
 using ModelEgitimAsistani.Views.Ortak;
@@ -7,12 +8,24 @@ namespace ModelEgitimAsistani.Views
 {
     /// <summary>
     /// Veri setleri ekranı (<see cref="CrudView{T}"/>'ten türer). Kullanıcı yalnızca kendi projelerindeki
-    /// veri setlerini görür (<see cref="VeriSetiServisi"/>). Analiz sütunları 5b'de "Analiz Et" ile dolar.
+    /// veri setlerini görür (<see cref="VeriSetiServisi"/>).
+    /// Ek düğmeler: "Analiz Et" dosyayı uzantısına uygun analizciyle (CSV/JSON/TXT) inceler ve sonucu kaydeder;
+    /// "Analiz Sonucu" kaydedilmiş sonucu ayrıntılı pencerede gösterir.
     /// </summary>
-    public class VeriSetleriView(VeriSetiServisi servis, IRepository<VeriSeti> repository)
-        : CrudView<VeriSeti>(repository)
+    public class VeriSetleriView : CrudView<VeriSeti>
     {
+        readonly VeriSetiServisi servis;
         List<Proje> _projeAdaylari = [];
+
+        public VeriSetleriView(VeriSetiServisi servis, IRepository<VeriSeti> repository) : base(repository)
+        {
+            this.servis = servis;
+            // Ekrana özel düğmeler ortak düğme çubuğuna eklenir (ListeKontrolu composition ile hazır gelir).
+            Liste.EkDugmeEkle("Analiz Et", "svgimages/business objects/bo_kpi_definition.svg",
+                async (_, _) => await AnalizEtAsync(), genislik: 130, secimGerekir: true);
+            Liste.EkDugmeEkle("Analiz Sonucu", "svgimages/icon builder/actions_zoom.svg",
+                async (_, _) => await SonucuGosterAsync(SeciliKayit?.Id), genislik: 150, secimGerekir: true);
+        }
 
         protected override string Baslik => "Veri Setleri";
 
@@ -63,5 +76,73 @@ namespace ModelEgitimAsistani.Views
 
         protected override Task<string?> SilmeEngeliniBulAsync(VeriSeti kayit) => servis.SilmeEngeliniBulAsync(kayit.Id);
         protected override Task KayitSilAsync(VeriSeti kayit) => servis.SilAsync(kayit.Id);
+
+        // ------------------------------------------------------------ Analiz
+
+        /// <summary>
+        /// Seçili veri setini analiz eder. Bozuk dosyada (ör. eksik parantezli JSON) analizcinin Türkçe
+        /// mesajı gösterilir; analiz başarılıysa liste yenilenir ve sonuç penceresi açılır.
+        /// </summary>
+        async Task AnalizEtAsync()
+        {
+            var secili = SeciliKayit;
+            if (secili is null) return;
+
+            Liste.Mesgul(true);
+            UseWaitCursor = true;
+            try
+            {
+                await servis.AnalizEtAsync(secili.Id);
+            }
+            catch (AnalizException ex)
+            {
+                XtraMessageBox.Show(FindForm(),
+                    $"\"{secili.Ad}\" analiz edilemedi.\n\n{ex.Message}\n\nDosyayı düzeltip yeniden \"Analiz Et\" düğmesine tıklayın.",
+                    "Analiz Yapılamadı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            catch (Exception ex) when (ex is IsKuraliException or VeriErisimException or DogrulamaException)
+            {
+                Uyari(ex.Message);
+                return;
+            }
+            catch (Exception ex)
+            {
+                Hata("Analiz yapılamadı", $"Beklenmeyen bir hata oluştu: {ex.Message}");
+                return;
+            }
+            finally
+            {
+                UseWaitCursor = false;
+                Liste.Mesgul(false);
+            }
+
+            await YenileAsync(secili.Id);
+            await SonucuGosterAsync(secili.Id);
+        }
+
+        /// <summary>Kaydedilmiş analiz sonucunu (veritabanındaki taze haliyle) ayrıntı penceresinde açar.</summary>
+        async Task SonucuGosterAsync(int? id)
+        {
+            if (id is null) return;
+            VeriSeti? kayit;
+            try { kayit = await Repository.GetirAsync(id.Value); }
+            catch (VeriErisimException ex) { Hata("Kayıt açılamadı", ex.Message); return; }
+
+            if (kayit is null)
+            {
+                Uyari("Bu veri seti artık yok. Başka bir yerden silinmiş olabilir; liste yenileniyor.");
+                await YenileAsync();
+                return;
+            }
+            if (!kayit.AnalizEdildiMi)
+            {
+                Uyari($"\"{kayit.Ad}\" henüz analiz edilmedi.\nÖnce \"Analiz Et\" düğmesine tıklayın.");
+                return;
+            }
+
+            using var form = new AnalizSonucuFormu(kayit);
+            form.ShowDialog(FindForm());
+        }
     }
 }

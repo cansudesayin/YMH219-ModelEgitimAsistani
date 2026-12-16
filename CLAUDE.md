@@ -98,6 +98,12 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 - **Tuzak:** `ImageComboBoxItem(string, int)` sayıyı SİMGE indeksi sanır; sayısal değer için `(object)id` ver.
 - **Liste sütunları pencereye sığar** (yatay kaydırma yok): `KolonEkle`'deki genişlik sabit değil, sütunun PAYIDIR; daralınca
   orantılı küçülür, metin "…" ile kısalır. Rozet sütunu kendi payından dar olmaz. Başlıkları kısa tut, birimi biçime yaz (ör. `"0.0 'GB'"`).
+- **Analiz:** `Analiz/` klasörü. `DatasetAnalyzer.Analiz` (Template Method) → soyut `OrnekleriOku`, sanal `GorevTuruTahminEt`.
+  Biçim hatası `AnalizException` (Türkçe, satır numaralı). Servis `VeriSetiServisi.AnalizEtAsync` analizciyi `AnalyzerFactory`'den alır.
+- **Vurgu rengi:** `TemaRenkleri.Vurgu` gerçek RGB döndürür (temadan "Primary"). `DXSkinColors.FillColors.Primary` sembolik renktir
+  (RGB 0,0,0); HTML metni / GDI çiziminde KULLANMA.
+- **Test düzeneği notu:** `await` sonrası mesaj kutusu test etmek için formu `Application.Run` içinde çalıştır; `DoEvents` döngüsünde
+  WinForms senkronizasyon bağlamı olmadığından devam başka iş parçacığına düşer (DevExpress yerelleştirmesi iş parçacığına bağlıdır, "OK" görünür).
 - **Yeni kayıt engeli:** `CrudView<T>.YeniKayitEngeli` null değilse form açılmaz, uyarı gösterilir (ör. proje yokken veri seti).
 - **Menü yetkisi:** `MenuOgesi.YalnizcaYonetici = true` olan öğeler yönetici olmayanlara hiç gösterilmez.
 - **Katmanlar:** ekran → servis (iş kuralları, ör. `KullaniciServisi`) → repository → veritabanı. İş kuralı ihlali `IsKuraliException`.
@@ -107,7 +113,7 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 2. Domain + EF Core/SQLite + Qwen kataloğu seed ✅
 3. Generic repository katmanı ✅
 4. CRUD ekranları + giriş ekranı: 4a giriş ✅, 4b ortak altyapı ✅, 4c Kullanıcılar ✅, 4d Model Kataloğu ✅, 4e Projeler ✅
-5. Veri setleri + DatasetAnalyzer hiyerarşisi + AnalyzerFactory: 5a Veri Setleri ekranı + `ornek-veriler/` ✅, 5b analizciler
+5. Veri setleri + DatasetAnalyzer hiyerarşisi + AnalyzerFactory: 5a Veri Setleri ekranı + `ornek-veriler/` ✅, 5b analizciler ✅
 6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama kurulumu (D:)
 7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma
 8. Ana sayfa ve raporlar

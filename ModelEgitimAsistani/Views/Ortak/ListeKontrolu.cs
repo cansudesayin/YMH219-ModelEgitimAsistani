@@ -125,12 +125,21 @@ namespace ModelEgitimAsistani.Views.Ortak
             return dugme;
         }
 
-        /// <summary>Üst çubuğa, ekrana özel ek bir düğme ekler (ör. "Analiz Et", "Şifre Sıfırla").</summary>
-        public SimpleButton EkDugmeEkle(string metin, string ikonYolu, EventHandler tiklama, int genislik = 140)
+        /// <summary>Yalnızca bir satır seçiliyken çalışan ek düğmeler (Düzenle/Sil gibi açılıp kapanır).</summary>
+        readonly List<SimpleButton> _secimGerektirenDugmeler = [];
+
+        /// <summary>
+        /// Üst çubuğa, ekrana özel ek bir düğme ekler (ör. "Analiz Et").
+        /// <paramref name="secimGerekir"/> true ise düğme yalnızca bir satır seçiliyken etkin olur.
+        /// Ek düğmeler salt okunur ekranda da çalışır (kaydı değiştirmeyen işlemler içindir veya yetkiyi servis denetler).
+        /// </summary>
+        public SimpleButton EkDugmeEkle(string metin, string ikonYolu, EventHandler tiklama, int genislik = 140, bool secimGerekir = false)
         {
             var dugme = DugmeOlustur(metin, ikonYolu, tiklama);
             dugme.Width = Ol(genislik);
             _dugmeCubugu.Controls.Add(dugme);
+            if (secimGerekir) _secimGerektirenDugmeler.Add(dugme);
+            DugmeDurumlariniGuncelle();
             return dugme;
         }
 
@@ -226,6 +235,7 @@ namespace ModelEgitimAsistani.Views.Ortak
             var secili = Gorunum.IsValidRowHandle(Gorunum.FocusedRowHandle) && Gorunum.RowCount > 0;
             DuzenleDugmesi.Enabled = secili && !SadeceOkunur;
             SilDugmesi.Enabled = secili && !SadeceOkunur;
+            foreach (var dugme in _secimGerektirenDugmeler) dugme.Enabled = secili;
         }
 
         /// <summary>
@@ -245,7 +255,12 @@ namespace ModelEgitimAsistani.Views.Ortak
         {
             YeniDugmesi.Enabled = !mesgul && !SadeceOkunur;
             YenileDugmesi.Enabled = !mesgul;
-            if (mesgul) { DuzenleDugmesi.Enabled = false; SilDugmesi.Enabled = false; }
+            if (mesgul)
+            {
+                DuzenleDugmesi.Enabled = false;
+                SilDugmesi.Enabled = false;
+                foreach (var dugme in _secimGerektirenDugmeler) dugme.Enabled = false;
+            }
             else DugmeDurumlariniGuncelle();
         }
 

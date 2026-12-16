@@ -1,4 +1,5 @@
 ﻿using DevExpress.LookAndFeel;
+using DevExpress.Skins;
 using ModelEgitimAsistani.Domain;
 
 namespace ModelEgitimAsistani.Views.Ortak
@@ -12,14 +13,27 @@ namespace ModelEgitimAsistani.Views.Ortak
     /// <summary>
     /// Uygulamadaki TÜM renkler buradan gelir; böylece görünüm her ekranda tutarlı kalır.
     ///
-    /// Tek vurgu rengi kuralı: vurgu rengi sabit bir değer değil, WXI temasının kendi birincil rengidir
-    /// (<see cref="DXSkinColors.FillColors.Primary"/>). Tema değişirse kartlar ve grafikler de uyum sağlar.
+    /// Tek vurgu rengi kuralı: vurgu rengi sabit bir değer değil, WXI temasının kendi birincil ("Primary") rengidir.
     /// Durum renkleri (gri / turuncu / yeşil) vurgu rengi değil, anlam taşıyan sabit renklerdir.
     /// </summary>
     public static class TemaRenkleri
     {
-        /// <summary>Temanın vurgu rengi.</summary>
-        public static Color Vurgu => DXSkinColors.FillColors.Primary;
+        /// <summary>WXI teması yüklenemezse kullanılacak birincil renk (WXI'nın kendi mavisi).</summary>
+        static readonly Color YedekVurgu = Color.FromArgb(0, 103, 192);
+
+        /// <summary>
+        /// Temanın vurgu rengi, GERÇEK RGB değeriyle. Dikkat: <c>DXSkinColors.FillColors.Primary</c> sembolik bir renktir
+        /// ("@Primary", RGB = 0,0,0); onu yalnızca DevExpress kontrolleri çözer. HTML metni ve GDI çizimi (rozet, grafik)
+        /// için gerçek değer gerekir; bu yüzden renk temanın renk tablosundan okunur.
+        /// </summary>
+        public static Color Vurgu
+        {
+            get
+            {
+                var renk = CommonSkins.GetSkin(UserLookAndFeel.Default).Colors.GetColor("Primary");
+                return renk.IsEmpty || renk.ToArgb() == Color.Black.ToArgb() ? YedekVurgu : renk;
+            }
+        }
 
         // Beyaz yazı okunabilsin diye bilerek koyu tonlar seçildi.
         public static readonly Color Gri = Color.FromArgb(0x6B, 0x72, 0x80);

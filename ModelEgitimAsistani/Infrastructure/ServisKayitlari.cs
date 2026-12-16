@@ -1,8 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ModelEgitimAsistani.Data;
 using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
+using ModelEgitimAsistani.Analiz;
 using ModelEgitimAsistani.Services;
 using ModelEgitimAsistani.Services.Kimlik;
 using ModelEgitimAsistani.Views;
@@ -50,6 +51,7 @@ namespace ModelEgitimAsistani.Infrastructure
             services.AddSingleton<ProjeServisi>();
             services.AddTransient<KullanicilarView>();
             services.AddTransient<ProjelerView>();
+            services.AddSingleton<AnalyzerFactory>();
             services.AddSingleton<VeriSetiServisi>();
             services.AddTransient<VeriSetleriView>();
             services.AddTransient<ModelKatalogView>();
