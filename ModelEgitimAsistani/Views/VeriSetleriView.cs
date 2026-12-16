@@ -26,14 +26,15 @@ namespace ModelEgitimAsistani.Views
 
         protected override void SutunlariTanimla()
         {
-            Liste.KolonEkle("Ad", "Veri Seti", 170);
-            Liste.KolonEkle("Proje.Ad", "Proje", 160);
-            Liste.KolonEkle("Format", "Biçim", 100);
-            Liste.KolonEkle("DosyaAdi", "Dosya");             // kalan genişliği bu sütun alır
-            Liste.KolonEkle("OrnekSayisi", "Örnek", 75, "N0", sayisal: true);
-            Liste.KolonEkle("GorevTuru", "Görev", 125);
+            // Sayılar sütun PAYLARIDIR; toplamları ne olursa olsun tablo pencereye sığdırılır.
+            Liste.KolonEkle("Ad", "Veri Seti", 160);
+            Liste.KolonEkle("Proje.Ad", "Proje", 140);
+            Liste.KolonEkle("Format", "Biçim", 90);
+            Liste.KolonEkle("DosyaAdi", "Dosya", 190);
+            Liste.KolonEkle("OrnekSayisi", "Örnek", 70, "N0", sayisal: true);
+            Liste.KolonEkle("GorevTuru", "Görev", 120);
 
-            var durum = Liste.KolonEkle("AnalizEdildiMi", "Analiz", 135);
+            var durum = Liste.KolonEkle("AnalizEdildiMi", "Analiz", 125);
             Liste.Gorunum.RozetKolonuYap(durum, deger => TemaRenkleri.AnalizRozeti(deger is true));
         }
 

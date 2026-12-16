@@ -251,18 +251,27 @@ namespace ModelEgitimAsistani.Views.Ortak
 
         // ---------------------------------------------------------------- Sütun yardımcıları
 
-        /// <summary>Tabloya bir sütun ekler. <paramref name="alan"/> noktalı yol olabilir (ör. "Kullanici.AdSoyad").</summary>
+        /// <summary>Genişlik verilmeyen (metin) sütunun ağırlığı ve en dar hali (%100 ölçekte piksel).</summary>
+        const int DolguSutunGenisligi = 220, DolguSutunEnAz = 100;
+
+        /// <summary>
+        /// Tabloya bir sütun ekler. <paramref name="alan"/> noktalı yol olabilir (ör. "Kullanici.AdSoyad").
+        ///
+        /// Sütunlar her zaman pencere genişliğine SIĞDIRILIR (yatay kaydırma çubuğu çıkmaz):
+        /// <paramref name="genislik"/> sabit bir genişlik değil, sütunun PAYIDIR. Tablo daralınca bütün
+        /// sütunlar bu paylara göre orantılı daralır (ColumnAutoWidth); sığmayan metnin sonu "…" ile kısalır,
+        /// fare üzerine gelince tamamı ipucu olarak görünür. Her sütunun bir en dar hali (MinWidth) vardır;
+        /// sütun okunmaz hale gelmesin diye payının yarısının altına inmez (rozet sütunları hiç daralmaz).
+        /// Genişlik verilmeyen sütun uzun metin içindir (ör. açıklama, dosya adı) ve en büyük payı alır.
+        /// </summary>
         public GridColumn KolonEkle(string alan, string baslik, int? genislik = null, string? bicim = null, bool sayisal = false)
         {
             var kolon = Gorunum.Columns.AddField(alan);
             kolon.Caption = baslik;
             kolon.Visible = true;
             kolon.VisibleIndex = Gorunum.VisibleColumns.Count;
-            if (genislik is not null)
-            {
-                kolon.OptionsColumn.FixedWidth = true;
-                kolon.Width = Ol(genislik.Value);
-            }
+            kolon.Width = Ol(genislik ?? DolguSutunGenisligi);
+            kolon.MinWidth = Ol(genislik is null ? DolguSutunEnAz : genislik.Value / 2);
             if (bicim is not null)
             {
                 kolon.DisplayFormat.FormatType = sayisal ? FormatType.Numeric : FormatType.DateTime;

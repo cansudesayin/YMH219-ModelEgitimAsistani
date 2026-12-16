@@ -15,6 +15,8 @@ namespace ModelEgitimAsistani.Views.Ortak
         public static void RozetKolonuYap(this GridView gorunum, GridColumn kolon, Func<object?, Rozet?> donustur)
         {
             kolon.OptionsColumn.AllowEdit = false;
+            // Rozet yazısı "…" ile kesilmesin: tablo daralsa da rozet sütunu kendi payından dar olmaz.
+            kolon.MinWidth = Math.Max(kolon.MinWidth, kolon.Width);
 
             gorunum.CustomDrawCell += (sender, e) =>
             {

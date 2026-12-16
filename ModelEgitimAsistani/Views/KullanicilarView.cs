@@ -29,7 +29,7 @@ namespace ModelEgitimAsistani.Views
             Liste.KolonEkle("Eposta", "E-posta");
             Liste.KolonEkle("Rol", "Rol", 130);
 
-            var durum = Liste.KolonEkle("AktifMi", "Durum", 120);
+            var durum = Liste.KolonEkle("AktifMi", "Durum", 90);
             Liste.Gorunum.RozetKolonuYap(durum, deger => TemaRenkleri.AktiflikRozeti(deger is true));
 
             Liste.KolonEkle("SonGirisTarihi", "Son Giriş", 160, "g");

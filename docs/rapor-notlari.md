@@ -468,3 +468,9 @@ başkasının projesine ekleme/düzenleme/taşıma/silme, yönetici yetkisi, lis
 
 **Zorluklar:** Sabit genişlikli sütunlar "Dosya" sütununu daraltıyordu → genişlikler küçültüldü. Test sırasında `ToUpper()`'ın Türkçe kültürde `i`→`İ`
 yapması yolu bozdu (uygulama kodu değil, test kodu); yol karşılaştırmasında kültürden bağımsız `OrdinalIgnoreCase` kullanılmasının nedeni budur.
+
+### 5a düzeltmesi: liste sütunları pencereye sığdırıldı
+- **Sorun:** Veri Setleri (ve Model Kataloğu) listesinde sütunlar sabit genişlikte olduğu için toplamları pencereden geniş kalıyor, altta yatay kaydırma çubuğu çıkıyordu (%125 ölçekte genişlikler 1,25 kat büyüdüğünden sorun daha erken görülüyordu).
+- **Çözüm (tek yerde, tüm listeler için):** `ListeKontrolu.KolonEkle` artık `FixedWidth` kullanmıyor; verilen genişlik sütunun **payı** oluyor ve DevExpress `ColumnAutoWidth` ile sütunlar pencere genişliğine orantılı sığdırılıyor. Sığmayan metin "…" ile kısalıyor, üzerine gelince tamamı ipucu olarak görünüyor. Her sütunun en dar hali payının yarısı; rozet sütunu (`RozetKolonuYap`) hiç daralmıyor ki "Analiz bekliyor" gibi etiketler kesilmesin.
+- Model Kataloğu başlıkları kısaltıldı, birimler hücre biçimine taşındı (`"0.0 'GB'"`, `"0.0## 'B'"`).
+- **OOP notu:** Düzeltme ortak bileşende (composition ile kullanılan `ListeKontrolu`) yapıldığı için tüm CRUD ekranları tek değişiklikle düzeldi; ekranlara tek tek dokunmak gerekmedi.

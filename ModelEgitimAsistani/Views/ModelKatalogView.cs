@@ -24,16 +24,18 @@ namespace ModelEgitimAsistani.Views
 
         protected override void SutunlariTanimla()
         {
-            Liste.KolonEkle("Ad", "Model", 200);
-            Liste.KolonEkle("Aile", "Aile", 130);
-            Liste.KolonEkle("ParametreMilyar", "Parametre (milyar)", 140, "0.0##", sayisal: true);
-            Liste.KolonEkle("BaglamUzunlugu", "Bağlam (token)", 130, "N0", sayisal: true);
-            Liste.KolonEkle("Uzmanlik", "Uzmanlık", 110);
-            Liste.KolonEkle("TahminiLoraVramGb", "LoRA VRAM (GB)", 130, "0.0", sayisal: true);
-            Liste.KolonEkle("TahminiQLoraVramGb", "QLoRA VRAM (GB)", 140, "0.0", sayisal: true);
-            Liste.KolonEkle("OllamadaVarMi", "Ollama", 90);
+            // Sayılar sütun PAYLARIDIR (tablo her zaman pencereye sığdırılır). Başlıklar kısa tutuldu,
+            // birimler hücredeki biçimde yazılır (ör. "0,5 B", "2,2 GB").
+            Liste.KolonEkle("Ad", "Model", 190);
+            Liste.KolonEkle("Aile", "Aile", 95);
+            Liste.KolonEkle("ParametreMilyar", "Parametre", 95, "0.0## 'B'", sayisal: true);
+            Liste.KolonEkle("BaglamUzunlugu", "Bağlam (token)", 115, "N0", sayisal: true);
+            Liste.KolonEkle("Uzmanlik", "Uzmanlık", 95);
+            Liste.KolonEkle("TahminiLoraVramGb", "LoRA VRAM", 95, "0.0 'GB'", sayisal: true);
+            Liste.KolonEkle("TahminiQLoraVramGb", "QLoRA VRAM", 100, "0.0 'GB'", sayisal: true);
+            Liste.KolonEkle("OllamadaVarMi", "Ollama", 70);
 
-            var durum = Liste.KolonEkle("AktifMi", "Durum", 100);
+            var durum = Liste.KolonEkle("AktifMi", "Durum", 80);
             Liste.Gorunum.RozetKolonuYap(durum, deger => TemaRenkleri.AktiflikRozeti(deger is true));
         }
 

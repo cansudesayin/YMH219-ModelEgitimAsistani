@@ -96,6 +96,8 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
   Türkçe uyarı olarak gösterir (kendini silme, bağlı kaydı olan kayıt vb.). Yeni CRUD ekranı bağlı kayıt kuralını burada tanımlar.
 - **Salt okunur ekran:** `CrudView<T>.DegisiklikYapilabilir` false ise liste görünür, Yeni/Düzenle/Sil kilitli (ör. Model Kataloğu: değişiklik yalnızca yönetici).
 - **Tuzak:** `ImageComboBoxItem(string, int)` sayıyı SİMGE indeksi sanır; sayısal değer için `(object)id` ver.
+- **Liste sütunları pencereye sığar** (yatay kaydırma yok): `KolonEkle`'deki genişlik sabit değil, sütunun PAYIDIR; daralınca
+  orantılı küçülür, metin "…" ile kısalır. Rozet sütunu kendi payından dar olmaz. Başlıkları kısa tut, birimi biçime yaz (ör. `"0.0 'GB'"`).
 - **Yeni kayıt engeli:** `CrudView<T>.YeniKayitEngeli` null değilse form açılmaz, uyarı gösterilir (ör. proje yokken veri seti).
 - **Menü yetkisi:** `MenuOgesi.YalnizcaYonetici = true` olan öğeler yönetici olmayanlara hiç gösterilmez.
 - **Katmanlar:** ekran → servis (iş kuralları, ör. `KullaniciServisi`) → repository → veritabanı. İş kuralı ihlali `IsKuraliException`.
