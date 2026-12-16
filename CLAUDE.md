@@ -42,9 +42,8 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 
 ## Onaylanan kararlar
 - Veritabanı: **EF Core + SQLite** (tek `.db` dosyası, ilk açılışta oluşturulur ve Qwen kataloğu yüklenir).
-- `LlmRecommender`: **Ollama** üzerinden yerel küçük Qwen (0.5b veya 1.5b). Ollama erişilemezse
-  otomatik olarak `RuleBasedRecommender`'a geri dönülür. C diski dolu: Ollama ve modeller **D:** sürücüsüne
-  kurulacak (6. adımda anlatılacak).
+- `LlmRecommender`: **Ollama** üzerinden yerel **`qwen2.5:3b`** (WSL2'de çalışan Ollama, bkz. "Ollama" bölümü).
+  Ollama erişilemezse otomatik olarak `RuleBasedRecommender`'a geri dönülür.
 - **Giriş ekranı** olacak; şifreler hash'lenerek saklanır (düz metin asla).
 
 ## Föy gereksinimleri (zorunlu)
@@ -67,10 +66,14 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 - **Eğitim ekranı:** canlı ilerleme çubuğu ve epoch'a göre düşen loss grafiği.
 - **Öneri ekranı:** önerilen model büyük bir kartta, gerekçesi ve "Ollama" / "Kural tabanlı" etiketiyle.
 
-## Ollama kurulumu (6. adım)
-- Önce kullanıcıya ne yapılacağını söyle, onay al.
-- `OLLAMA_MODELS = D:\Ollama\models` (kullanıcı ortam değişkeni); program mümkünse D:'ye kurulsun.
-- Yalnızca `qwen2.5:0.5b` indirilecek.
+## Ollama (6. adım) — HAZIR, Windows'a KURMA
+- Ollama kullanıcının bilgisayarında **WSL2 Ubuntu-24.04** içinde kurulu; kullanıcı `ollama serve` ile **elle** başlatır.
+- Model: **`qwen2.5:3b`** (indirilmiş, hazır). Başka model indirme.
+- Windows'tan erişim: **`http://localhost:11434`** (kullanıcı doğruladı).
+- **Ollama'yı Windows'a KURMA**, WSL içinde de kurulum/güncelleme/model indirme yapma; Ollama'yı uygulamadan
+  ya da komutla başlatma/durdurma. Erişilemezse (ör. `ollama serve` çalışmıyor) uygulama kural tabanlıya düşer ve
+  kullanıcıya "Ollama'ya ulaşılamadı, WSL'de `ollama serve` çalışıyor mu?" gibi açık bir mesaj gösterir.
+- Adres ve model adı koda gömülmez; ayar olarak tutulur (varsayılan: `http://localhost:11434`, `qwen2.5:3b`).
 
 ## Mimari notlar
 - Menü yapısı `Navigation/MenuTanimlari.cs` içinde tanımlıdır. Yeni ekran: oraya `GorunumTipi` ver ve
@@ -114,7 +117,7 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 3. Generic repository katmanı ✅
 4. CRUD ekranları + giriş ekranı: 4a giriş ✅, 4b ortak altyapı ✅, 4c Kullanıcılar ✅, 4d Model Kataloğu ✅, 4e Projeler ✅
 5. Veri setleri + DatasetAnalyzer hiyerarşisi + AnalyzerFactory: 5a Veri Setleri ekranı + `ornek-veriler/` ✅, 5b analizciler ✅
-6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama kurulumu (D:)
+6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama bağlantısı (WSL2, `qwen2.5:3b`)
 7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma
 8. Ana sayfa ve raporlar
 9. Birim testleri (xUnit)

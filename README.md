@@ -28,7 +28,7 @@ parametrelerini gerekçesiyle öneren, model eğitim süreçlerini yöneten bir 
 | Arayüz bileşenleri | DevExpress WinForms v26.1 (Ribbon, Accordion, Grid, Chart, Reports) |
 | Veritabanı | SQLite + Entity Framework Core |
 | Bağımlılık yönetimi | Microsoft.Extensions.Hosting (Dependency Injection) |
-| Yapay zekâ | Ollama + Qwen2.5 (0.5B) |
+| Yapay zekâ | Ollama (WSL2 Ubuntu) + Qwen2.5 (3B) |
 
 ## Kurulum ve çalıştırma
 
@@ -37,7 +37,7 @@ parametrelerini gerekçesiyle öneren, model eğitim süreçlerini yöneten bir 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - Visual Studio 2026 (veya .NET 10 destekli sürüm)
 - DevExpress WinForms v26.1 (deneme veya lisanslı sürüm kurulu olmalı)
-- *(İsteğe bağlı)* [Ollama](https://ollama.com) ve `qwen2.5:0.5b` modeli
+- [Ollama](https://ollama.com) ve `qwen2.5:3b` modeli (yapay zekâ önerileri için; aşağıya bakın)
 
 ### Adımlar
 ```bash
@@ -53,9 +53,15 @@ Qwen kataloğu ve varsayılan yönetici hesabı yüklenir.
 
 > **Demo hesabı: `admin` / `admin123`** (ilk girişte değiştirilmesi önerilir)
 
-### Yapay zekâ önerileri için (isteğe bağlı)
+### Yapay zekâ önerileri için Ollama
+Geliştirme ortamında Ollama, **WSL2 (Ubuntu 24.04)** içinde çalışır. Windows'a ayrıca kurulmaz.
+WSL'nin localhost yönlendirmesi sayesinde uygulama Ollama'ya Windows'tan `http://localhost:11434` adresiyle ulaşır.
+
 ```bash
-ollama pull qwen2.5:0.5b
+# WSL Ubuntu terminalinde (bir kez):
+ollama pull qwen2.5:3b
+# Uygulamayı kullanmadan önce her seferinde:
+ollama serve
 ```
 Ollama çalışmıyorsa uygulama kural tabanlı öneriye geçer ve bunu ekranda belirtir.
 
