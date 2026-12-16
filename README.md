@@ -1,4 +1,4 @@
-# Yapay Zekâ Destekli Model Eğitim Asistanı
+﻿# Yapay Zekâ Destekli Model Eğitim Asistanı
 
 > Nesne Tabanlı Programlama (YMH 219) dersi dönem sonu projesi
 
@@ -58,6 +58,12 @@ Qwen kataloğu ve varsayılan yönetici hesabı yüklenir.
 ollama pull qwen2.5:0.5b
 ```
 Ollama çalışmıyorsa uygulama kural tabanlı öneriye geçer ve bunu ekranda belirtir.
+
+## Örnek veri setleri
+
+Denemek için [`ornek-veriler/`](ornek-veriler/) klasöründe küçük, Türkçe veri setleri vardır:
+soru-cevap (CSV), duygu sınıflandırma (JSON), düz metin (TXT) ve hata mesajını göstermek için bilerek bozulmuş bir JSON.
+**Veri Setleri → Yeni → "..."** ile seçin. Ayrıntılar klasördeki README'de.
 
 ## Proje yapısı ve OOP tasarımı
 

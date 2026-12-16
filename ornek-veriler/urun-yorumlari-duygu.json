@@ -1,0 +1,242 @@
+[
+  {
+    "metin": "Ürün tam anlatıldığı gibi geldi, çok memnun kaldım.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Ürün iki gün içinde bozuldu, çok hayal kırıklığı yaşadım.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Ürün bugün teslim edildi, henüz kullanmadım.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Kargo ertesi gün elimdeydi, paketleme de çok özenliydi.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Kargo tam on gün sürdü ve kutu ezik geldi.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Kutunun içinden kullanım kılavuzu ve garanti belgesi çıktı.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Fiyatına göre kalitesi gerçekten çok iyi, herkese tavsiye ederim.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Fotoğraftakiyle hiç alakası yok, rengi tamamen farklı.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Siyah rengini sipariş ettim, standart boyutta.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Müşteri hizmetleri sorunumu beş dakikada çözdü, teşekkürler.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Müşteri hizmetlerine üç gündür ulaşamıyorum.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Ürünü annem için aldım, birkaç hafta kullanıp yorum yazacağım.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Kumaşı yumuşak, yıkamadan sonra da şeklini korudu.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Beden tablosu yanlış, iki beden küçük geldi.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Kargo üç iş gününde geldi.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Telefonun bataryası iki gün rahat gidiyor, kamerası da harika.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Şarj aleti çok ısınıyor, kullanmaya korkuyorum.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Fiyatı diğer sitelerle aynı.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "İkinci kez alıyorum, yine hiç sorun yaşamadım.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "İade talebim gerekçesiz reddedildi, bir daha almam.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Ürün açıklamada yazdığı gibi 500 ml.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Kulaklığın ses kalitesi beklediğimden çok daha iyi çıktı.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Kulaklığın bir tarafından ses gelmiyor.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "İlk izlenim olarak sıradan bir ürün, zamanla göreceğiz.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Hediye olarak aldım, annem çok beğendi.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Kitabın sayfaları yırtık ve lekeli geldi.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Pil ürünle birlikte gelmiyor, ayrıca almak gerekiyor.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Kurulumu çok kolaydı, on dakikada çalıştırdım.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Paket açılmış ve içinden bir parça eksik çıktı.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Beden olarak normal kalıp diyebilirim.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Renkleri fotoğraftakiyle birebir aynı, çok şık duruyor.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Kumaşı çok ince, ilk yıkamada çekti.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Ürün yerli üretim, ambalajında öyle yazıyor.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "İade sürecinde hiç zorluk çıkarmadılar, paramı hemen aldım.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Ürün açıklamasında yazan özellikler cihazda yok.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Kırmızısı tükendiği için maviyi aldım.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Kitap yepyeni ve hasarsız geldi, sayfaları çok kaliteli.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Fiyatına göre çok kalitesiz, paranıza yazık.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Ürün ağırlığı yaklaşık iki kilogram.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Ayakkabı ilk günden ayağımı vurmadı, çok rahat.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Kurulum talimatı yok, internetten bulmak zorunda kaldım.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Teslimat sabah saatlerinde yapıldı.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Kahve makinesi sessiz çalışıyor ve kahvesi lezzetli.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Ayakkabının tabanı bir haftada ayrıldı.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "İki ayrı paket halinde geldi.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Satıcı ürünün yanına küçük bir not bırakmış, çok hoş bir jest.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Siparişim habersiz iptal edildi ve kimse açıklama yapmadı.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Kampanya döneminde aldım.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Bu fiyata bu performansı veren başka laptop yok.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Kokusu çok ağır, baş ağrısı yaptı.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Kullanım süresi hakkında henüz bir fikrim yok.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Çocuklar oyuncakla saatlerce oynuyor, sağlam da görünüyor.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Ekranda ilk günden ölü piksel vardı.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Ürünün ambalajı karton kutu.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Krem cildimi kurutmadı, kokusu da çok hafif.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Yanlış ürün gönderdiler, değişim de iki hafta sürdü.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Garanti süresi iki yıl olarak belirtilmiş.",
+    "etiket": "nötr"
+  },
+  {
+    "metin": "Siparişten teslimata kadar her adım bilgilendirildim, harika.",
+    "etiket": "olumlu"
+  },
+  {
+    "metin": "Kargo görevlisi kapıya gelmeden 'adreste bulunamadı' yazmış.",
+    "etiket": "olumsuz"
+  },
+  {
+    "metin": "Ürünün şarj kablosu USB-C girişli.",
+    "etiket": "nötr"
+  }
+]

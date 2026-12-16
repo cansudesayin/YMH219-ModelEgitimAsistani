@@ -430,3 +430,41 @@ liste filtreleme, sahip adayları, cascade (2 veri seti projeyle silindi); %125'
 
 **Zorluklar:** `ImageComboBoxItem(string, int)` aşırı yüklemesi sayıyı simge indeksi sandığı için sahip kutusu boş görünüyordu; değer `object` olarak verildi.
 Form yapıcısı eşzamanlı olduğundan sahip adayları liste yüklenirken (`VeriGetirAsync`) önceden alınıp ekranda saklanıyor.
+
+---
+
+## Adım 5a — Veri Setleri ekranı ve örnek veriler
+
+**Eklenen sınıflar / dosyalar**
+
+| Sınıf | Görev |
+|---|---|
+| `VeriSetleriView : CrudView<VeriSeti>` | Veri seti listesi (ad, proje, biçim, dosya, örnek, görev, analiz durumu rozeti) |
+| `VeriSetiFormu : KayitDialogu` | Dosya seçme (`ButtonEdit` + `OpenFileDialog`), biçimin anında gösterimi, proje seçimi |
+| `VeriSetiServisi` | Yetki (yalnızca kendi projeleri), dosya denetimi, tekrar kontrolü |
+| `VeriSeti.DosyaAdi` | `[NotMapped]` kısa dosya adı |
+| `TemaRenkleri.AnalizRozeti` | "Analiz edildi" yeşil / "Analiz bekliyor" gri |
+| `ornek-veriler/` | 45 satır soru-cevap CSV, 60 kayıtlık duygu JSON, 12 fıkralık TXT, bilerek bozuk JSON |
+
+`CrudView<T>`'e `YeniKayitEngeli` kancası eklendi: proje yokken "Yeni"ye basılınca form açılmaz, "önce proje oluşturun" uyarısı çıkar.
+
+**Kurallar**
+- Biçim dosya uzantısından otomatik belirlenir (.csv, .json, .jsonl, .txt); desteklenmeyen uzantı reddedilir (domain doğrulaması).
+- Dosya var olmalı, boş olmamalı, en fazla 50 MB olmalı ve okunabilmeli. **Dosya işlemleri try/catch** içinde:
+  `UnauthorizedAccessException`, `IOException`, geçersiz yol → Türkçe `DogrulamaException` (hata "Dosya yolu" kutusunda işaretlenir).
+- Aynı dosya aynı projeye iki kez eklenemez (Windows yolları büyük/küçük harf duyarsız karşılaştırılır).
+- Normal kullanıcı yalnızca kendi projelerine ekler, kendi veri setlerini düzenler/siler, başkasının projesine taşıyamaz.
+- Dosya değiştirilirse eski analiz sonucu silinir (domain `Guncelle` içinde).
+- Silmede diskteki dosya silinmez; bağlı öneri varsa onay sorusu bunu söyler (öneriler 6. adımda).
+
+**OOP kavramları**
+- **Kalıtım / Template Method / polimorfizm:** `YeniKayitEngeli`, `SilmeSorusu`, `VeriGetirAsync`, `SilmeEngeliniBulAsync` override'ları.
+- **Kapsülleme:** biçim tespiti ve analizin sıfırlanması `VeriSeti` içinde; dışarıdan `Format` atanamaz.
+- **Katmanlı mimari:** ekran → `VeriSetiServisi` → repository. Dosya kontrolü serviste (ekran yalnızca seçtirir).
+- **İstisna dönüştürme:** düşük seviyeli `IOException` vb. kullanıcıya anlamlı `DogrulamaException`'a çevrilir.
+
+**Doğrulananlar:** 14 servis senaryosu (3 biçim ekleme, tekrar dosya, desteklenmeyen uzantı, olmayan/boş dosya, proje seçilmemiş,
+başkasının projesine ekleme/düzenleme/taşıma/silme, yönetici yetkisi, liste filtreleme); %125'te liste, boş form, olmayan dosya hatası, projesiz kullanıcı.
+
+**Zorluklar:** Sabit genişlikli sütunlar "Dosya" sütununu daraltıyordu → genişlikler küçültüldü. Test sırasında `ToUpper()`'ın Türkçe kültürde `i`→`İ`
+yapması yolu bozdu (uygulama kodu değil, test kodu); yol karşılaştırmasında kültürden bağımsız `OrdinalIgnoreCase` kullanılmasının nedeni budur.

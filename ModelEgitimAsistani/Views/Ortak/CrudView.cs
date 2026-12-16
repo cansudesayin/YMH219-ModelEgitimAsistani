@@ -63,6 +63,12 @@ namespace ModelEgitimAsistani.Views.Ortak
         protected virtual string? ErisimEngeli => null;
 
         /// <summary>
+        /// Yeni kayıt şu an eklenemiyorsa nedenini döndürür (ör. "önce bir proje oluşturun"); form hiç açılmaz,
+        /// kullanıcı yönlendirici bir uyarı görür. Varsayılan: engel yok.
+        /// </summary>
+        protected virtual string? YeniKayitEngeli => null;
+
+        /// <summary>
         /// false ise ekran salt okunur olur: kayıtlar listelenir ama Yeni/Düzenle/Sil kilitlidir
         /// (ör. yönetici olmayan kullanıcı için model kataloğu). Varsayılan: herkes değiştirebilir.
         /// </summary>
@@ -140,6 +146,11 @@ namespace ModelEgitimAsistani.Views.Ortak
 
         async Task YeniAsync()
         {
+            if (YeniKayitEngeli is { } engel)
+            {
+                Uyari(engel);
+                return;
+            }
             using var dialog = YeniDialogOlustur();
             if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
                 await YenileAsync();

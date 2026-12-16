@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using ModelEgitimAsistani.Data;
 using ModelEgitimAsistani.Domain;
 
@@ -36,7 +36,11 @@ namespace ModelEgitimAsistani.Repositories
         protected override string VarlikAdi => "Veri seti";
 
         protected override IQueryable<VeriSeti> IliskileriEkle(IQueryable<VeriSeti> sorgu) =>
-            sorgu.Include(v => v.Proje);
+            sorgu.Include(v => v.Proje)
+                 .Include(v => v.Oneriler);   // silme uyarısında bağlı öneri sayısı için
+
+        protected override IQueryable<VeriSeti> Sirala(IQueryable<VeriSeti> sorgu) =>
+            sorgu.OrderBy(v => v.Proje!.Ad).ThenBy(v => v.Ad);
     }
 
     public class QwenModelRepository(IDbContextFactory<AppDbContext> f) : Repository<QwenModel>(f)

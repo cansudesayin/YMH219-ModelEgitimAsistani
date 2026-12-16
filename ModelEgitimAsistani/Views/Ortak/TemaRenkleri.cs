@@ -1,4 +1,4 @@
-using DevExpress.LookAndFeel;
+﻿using DevExpress.LookAndFeel;
 using ModelEgitimAsistani.Domain;
 
 namespace ModelEgitimAsistani.Views.Ortak
@@ -38,6 +38,10 @@ namespace ModelEgitimAsistani.Views.Ortak
         /// <summary>Aktif / Pasif rozeti (kullanıcı ve model listeleri için).</summary>
         public static Rozet AktiflikRozeti(bool aktif) =>
             aktif ? new Rozet("Aktif", Yesil) : new Rozet("Pasif", Gri);
+
+        /// <summary>Veri setinin analiz durumu: analiz edildiyse yeşil, beklemedeyse gri.</summary>
+        public static Rozet AnalizRozeti(bool analizEdildi) =>
+            analizEdildi ? new Rozet("Analiz edildi", Yesil) : new Rozet("Analiz bekliyor", Gri);
 
         /// <summary>Öneriyi hangi stratejinin ürettiği: yapay zekâ vurgu renginde, kural tabanlı gri.</summary>
         public static Rozet StratejiRozeti(OneriStratejisi strateji) => strateji switch

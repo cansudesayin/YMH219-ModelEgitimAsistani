@@ -50,6 +50,8 @@ namespace ModelEgitimAsistani.Infrastructure
             services.AddSingleton<ProjeServisi>();
             services.AddTransient<KullanicilarView>();
             services.AddTransient<ProjelerView>();
+            services.AddSingleton<VeriSetiServisi>();
+            services.AddTransient<VeriSetleriView>();
             services.AddTransient<ModelKatalogView>();
             return services;
         }

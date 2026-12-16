@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations.Schema;
+﻿using System.ComponentModel.DataAnnotations.Schema;
 
 namespace ModelEgitimAsistani.Domain
 {
@@ -44,6 +44,10 @@ namespace ModelEgitimAsistani.Domain
         public DateTime? AnalizTarihi { get; private set; }
 
         public ICollection<Oneri> Oneriler { get; private set; } = new List<Oneri>();
+
+        /// <summary>Listede gösterilen kısa dosya adı (tam yol yerine).</summary>
+        [NotMapped]
+        public string DosyaAdi => Path.GetFileName(DosyaYolu);
 
         /// <summary>Hesaplanan özellik: veritabanında sütunu yoktur.</summary>
         [NotMapped]
