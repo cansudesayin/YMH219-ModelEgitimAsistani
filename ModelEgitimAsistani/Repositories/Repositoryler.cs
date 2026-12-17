@@ -63,8 +63,13 @@ namespace ModelEgitimAsistani.Repositories
         protected override string VarlikAdi => "Öneri";
 
         protected override IQueryable<Oneri> IliskileriEkle(IQueryable<Oneri> sorgu) =>
-            sorgu.Include(o => o.VeriSeti)
-                 .Include(o => o.QwenModel);
+            sorgu.Include(o => o.VeriSeti).ThenInclude(v => v!.Proje)   // listede proje adı ve yetki için
+                 .Include(o => o.QwenModel)
+                 .Include(o => o.EgitimIsleri);                          // silme uyarısında bağlı iş sayısı için
+
+        // En yeni öneri en üstte.
+        protected override IQueryable<Oneri> Sirala(IQueryable<Oneri> sorgu) =>
+            sorgu.OrderByDescending(o => o.OlusturmaTarihi).ThenByDescending(o => o.Id);
     }
 
     public class EgitimIsiRepository(IDbContextFactory<AppDbContext> f) : Repository<TrainingJob>(f)

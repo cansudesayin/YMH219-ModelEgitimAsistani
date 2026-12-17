@@ -528,3 +528,57 @@ tahmini yapılır ve bu, arayüzde açıkça "tahminidir" diye yazılır. Dil, s
 - **Test düzeneğinde "OK" düğmesi:** `await` sonrası açılan mesaj kutusu İngilizce görünüyordu. Neden: düzenekte WinForms senkronizasyon
   bağlamı yoktu, devam başka iş parçacığında çalıştı (DevExpress yerelleştirmesi iş parçacığına bağlıdır). Gerçek uygulamada
   `Application.Run` bağlamı kurduğu için sorun yok; düzenek de `Application.Run` ile çalışacak şekilde düzeltildi.
+
+---
+
+## Adım 6a: Öneri motoru (Strategy) ve Öneriler ekranı (kural tabanlı)
+
+### Eklenen / değişen sınıflar
+| Sınıf | Görevi | OOP kavramı |
+|---|---|---|
+| `IModelRecommender` (`OneriMotoru/`) | "Bu veri seti için hangi model ve LoRA ayarları?" sorusunun ortak sözleşmesi | **Arayüz**, **Strategy** deseni |
+| `RuleBasedRecommender` | Açık kurallarla öneri; her kural gerekçeye bir madde ekler; deterministik | Arayüz uygulaması (**polimorfizm**) |
+| `OneriGirdisi`, `OneriTaslagi`, `GpuProfili` | Stratejiye giden girdi, stratejiden dönen taslak, hedef GPU | `record` (değiştirilemez değer nesnesi) |
+| `OneriServisi` | Yetki, "analiz edilmiş olmalı" kuralı, taslağı `Oneri` varlığına çevirip kaydetme, ayar düzenleme, silme | Katmanlı mimari, **bağımlılık enjeksiyonu** |
+| `Oneri` (değişti) | `HedefVramGb`, `AyarlarDuzenlenmeTarihi`, `AyarlariGuncelle(...)`, hesaplanan `Yontem` | **Kapsülleme** (private set + doğrulayan metot) |
+| `OnerilerView : CrudView<Oneri>` | Liste (strateji rozeti), Yeni / Düzenle / Sil / Öneri Kartı | Kalıtım, **Template Method** kancaları |
+| `OneriOlusturFormu`, `OneriDuzenleFormu : KayitDialogu` | Yeni öneri (veri seti + GPU), LoRA ayarlarını elle değiştirme | Kalıtım |
+| `OneriKartiFormu` | Büyük öneri kartı + strateji etiketi + LoRA kartları + gerekçe | XtraForm, LayoutControl |
+| `KartYardimcisi` (`Views/Ortak/`) | Analiz ve öneri pencerelerinin ortak kart/HTML yardımcıları | `static` yardımcı sınıf (kod tekrarını kaldırma) |
+| `CrudView.YeniKayitEklendiAsync`, `KayitDialogu.KaydedilenId` | Yeni kayıt listede seçili gelir, Öneriler ekranı ardından kartı açar | Template Method'a yeni **kanca** (sanal metot) |
+| `VeritabaniBaslatici.SemayiGuncelle` | Var olan .db dosyasına eksik sütunları ekler (`pragma_table_info` + `ALTER TABLE`) | Küçük elle "göç" |
+
+### Strategy deseni nerede?
+`OneriServisi.OlusturAsync` içinde değişkenin türü arayüzdür: `IModelRecommender strateji = kuralTabanli; strateji.OnerAsync(girdi)`.
+Servis ve ekran hangi stratejinin çalıştığını bilmez; 6b'de `LlmRecommender` eklendiğinde yalnızca bu satırdaki seçim değişecek.
+Stratejiler veritabanını da bilmez: ihtiyaç duydukları her şey (`VeriSeti`, aktif modeller, GPU) `OneriGirdisi` ile gelir.
+
+### Kural tabanlı öneri adımları
+1. **Dizi uzunluğu:** en uzun örnek + 64 token şablon payı → 2'nin kuvvetine yuvarlanır (256–4096); daha uzun örnekler için "kesilecek" uyarısı.
+2. **Hedef boyut:** örnek sayısı basamağı (0,5 / 1,5 / 3 / 7 / 14B); üretken görev +1, sınıflandırma −1; Türkçe üretimde en az 1,5B.
+3. **Model:** aktif + bağlamı yeten + QLoRA ile GPU'ya sığan modeller arasından en küçük skor
+   (|log₂(parametre / hedef)|, uzmanlık uyuşmazlığı +3, QLoRA zorunluluğu +0,25). Lisansı Apache olmayan modele not düşülür.
+4. **LoRA:** 16-bit bellek GPU'yu aşıyorsa QLoRA; rank 8/16/32 (örnek sayısı), alpha = 2×rank, dropout 0,1/0,05,
+   öğrenme oranı 2e-4 (≥7B'de 1e-4), epoch 5/3/2/1, batch dizi uzunluğuna ve belleğe göre, etkin batch ≤ 16 ve ≤ örnek/4.
+
+| Veri seti (T4, 15 GB) | Öneri |
+|---|---|
+| Destek SSS (45, Soru-Cevap, TR) | Qwen2.5-1.5B, LoRA, r=8, 5 epoch, 8×1, dizi 256 |
+| Ürün Yorumları (60, Sınıflandırma, TR) | Qwen2.5-0.5B, LoRA, r=8, 5 epoch, 8×1, dizi 256 |
+| Nasreddin Hoca (12, Metin Üretimi, TR) | Qwen2.5-1.5B, LoRA, r=8, 5 epoch, 3×1, tüm doğrusal katmanlar |
+
+### İş kuralları ve hata yönetimi
+- Öneri yalnızca **analiz edilmiş** veri seti için; liste boşsa ve "Yeni"de yönlendirici mesaj.
+- Kullanıcı yalnızca kendi projelerindeki veri setleri için öneri alır / düzenler / siler (`IsKuraliException`).
+- Düzenlemede LoRA değerleri `LoraAyarlari` yapıcısında aralık denetiminden geçer; 16-bit LoRA GPU'ya sığmayan modelde
+  QLoRA kapatılamaz (`DogrulamaException`, alan "QLoRA" → kutu işaretlenir).
+- Uygun model yoksa nedeni söylenir (aktif model yok / bağlam yetmiyor / GPU küçük).
+- Öneri silinince bağlı eğitim işleri CASCADE ile silinir (onay sorusu sayıyı söyler); önerisi olan model katalogdan silinemez.
+
+### Karşılaşılan zorluklar
+- **Şema değişikliği ve mevcut veriler:** `EnsureCreated` var olan veritabanına yeni sütun eklemez. Geliştirme veritabanını silmek
+  yerine `SemayiGuncelle` eksik sütunları `ALTER TABLE ... ADD COLUMN` ile ekler; gerçek geliştirme DB'sinin kopyasıyla denendi.
+- **WFO1000 derleme hatası:** formdaki herkese açık özellik (`KaydedilenId`) için WinForms çözümleyicisi tasarımcı ayarı istiyor;
+  `[DesignerSerializationVisibility(Hidden)]` eklendi.
+- **Ollama hızı (6b için):** `qwen2.5:3b` bu bilgisayarda CPU'da çalışıyor; ilk yükleme ~37 sn, yanıt ~8 token/sn. Bu yüzden 6b'de
+  ilerleme göstergesi, İptal ve zaman aşımı gerekecek.

@@ -30,6 +30,16 @@ namespace ModelEgitimAsistani.Views.Ortak
         /// <summary>Alan adı (başlık) → kontrol. Doğrulama hatasında doğru kutuyu işaretlemek için.</summary>
         readonly Dictionary<string, Control> _alanlar = new();
 
+        /// <summary>
+        /// Yeni kayıt eklendiyse veritabanının verdiği Id. Alt sınıf <see cref="KaydetAsync"/> içinde atar;
+        /// liste ekranı yenilenince bu kayıt seçili gelir. (Hidden: form tasarımcısı bu değeri koda yazmasın.)
+        /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public int? KaydedilenId { get; protected set; }
+
+        /// <summary>Kaydet düğmesinin metni (ör. "Öneri Oluştur"). Varsayılan: "Kaydet".</summary>
+        protected string KaydetDugmesiMetni { get; set; } = "Kaydet";
+
         /// <param name="genislik">%100 ekran ölçeğindeki genişlik; geçerli ölçeğe göre büyütülür. Yükseklik içeriğe göre hesaplanır.</param>
         protected KayitDialogu(string baslik, int genislik = 480)
         {
@@ -125,7 +135,7 @@ namespace ModelEgitimAsistani.Views.Ortak
             hataOgesi.MinSize = new Size(40, 44);
             hataOgesi.MaxSize = new Size(0, 44);
 
-            _kaydetDugmesi.Text = "Kaydet";
+            _kaydetDugmesi.Text = KaydetDugmesiMetni;
             _kaydetDugmesi.ImageOptions.SvgImage = Simgeler.Al("svgimages/outlook inspired/save.svg");
             _kaydetDugmesi.ImageOptions.SvgImageSize = new Size(18, 18);
             _kaydetDugmesi.Click += KaydetDugmesi_Click;

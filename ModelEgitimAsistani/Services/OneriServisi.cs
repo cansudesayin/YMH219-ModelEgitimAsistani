@@ -1,0 +1,107 @@
+using ModelEgitimAsistani.Domain;
+using ModelEgitimAsistani.OneriMotoru;
+using ModelEgitimAsistani.Repositories;
+using ModelEgitimAsistani.Services.Kimlik;
+
+namespace ModelEgitimAsistani.Services
+{
+    /// <summary>
+    /// Öneri iş kuralları ve yetki:
+    ///  - Yönetici tüm önerileri, diğer kullanıcılar yalnızca KENDİ projelerindeki veri setlerine ait önerileri görür/yönetir.
+    ///  - Öneri yalnızca analiz edilmiş veri seti için yapılabilir.
+    ///  - Öneriyi bir <see cref="IModelRecommender"/> stratejisi üretir; servis üretilen taslağı kaydeder.
+    /// </summary>
+    public class OneriServisi(IRepository<Oneri> oneriler, IRepository<VeriSeti> veriSetleri, IRepository<QwenModel> modeller,
+                              OturumBilgisi oturum, RuleBasedRecommender kuralTabanli)
+    {
+        Kullanici Aktif => oturum.AktifKullanici
+            ?? throw new IsKuraliException("Oturum açık olmadığı için bu işlem yapılamaz.");
+
+        public Task<List<Oneri>> ListeleAsync()
+        {
+            if (oturum.YoneticiMi) return oneriler.ListeleAsync();
+            var benimId = Aktif.Id;
+            return oneriler.ListeleAsync(o => o.VeriSeti!.Proje!.KullaniciId == benimId);
+        }
+
+        /// <summary>Yeni öneri formundaki "Veri seti" listesi: kullanıcının görebildiği, ANALİZ EDİLMİŞ veri setleri.</summary>
+        public Task<List<VeriSeti>> AnalizEdilmisVeriSetleriniGetirAsync()
+        {
+            if (oturum.YoneticiMi) return veriSetleri.ListeleAsync(v => v.AnalizTarihi != null);
+            var benimId = Aktif.Id;
+            return veriSetleri.ListeleAsync(v => v.AnalizTarihi != null && v.Proje!.KullaniciId == benimId);
+        }
+
+        /// <summary>
+        /// Veri seti için öneri üretir ve kaydeder. Kaydedilen öneri (ilişkileriyle birlikte) döner.
+        /// </summary>
+        public async Task<Oneri> OlusturAsync(int veriSetiId, GpuProfili gpu, CancellationToken iptal = default)
+        {
+            if (veriSetiId <= 0)
+                throw new DogrulamaException("Lütfen bir veri seti seçin.", "Veri seti");
+            ArgumentNullException.ThrowIfNull(gpu);
+
+            var veriSeti = await veriSetleri.GetirAsync(veriSetiId)
+                ?? throw new VeriErisimException("Veri seti bulunamadı. Silinmiş olabilir; lütfen listeyi yenileyin.");
+            if (!oturum.YoneticiMi && veriSeti.Proje?.KullaniciId != Aktif.Id)
+                throw new IsKuraliException("Bu veri seti size ait bir projede olmadığı için öneri alamazsınız.");
+            if (!veriSeti.AnalizEdildiMi)
+                throw new IsKuraliException($"\"{veriSeti.Ad}\" henüz analiz edilmedi. Önce Veri Setleri ekranında \"Analiz Et\" düğmesine tıklayın.");
+
+            var girdi = new OneriGirdisi(veriSeti, await modeller.ListeleAsync(m => m.AktifMi), gpu);
+
+            // STRATEGY + POLİMORFİZM: değişkenin türü ARAYÜZ; hangi sınıfın kodu çalışacağı burada seçilir.
+            IModelRecommender strateji = kuralTabanli;
+            var taslak = await strateji.OnerAsync(girdi, iptal);
+
+            var oneri = new Oneri(veriSeti.Id, taslak.Model.Id, strateji.Strateji, taslak.Ayarlar,
+                                  taslak.Gerekce, gpu.VramGb, taslak.Not);
+            var kayitli = await oneriler.EkleAsync(oneri);
+            return await oneriler.GetirAsync(kayitli.Id) ?? kayitli;   // listede/kartta gereken ilişkilerle
+        }
+
+        /// <summary>Kullanıcının önerilen LoRA ayarlarını elle değiştirmesi (CRUD: güncelle).</summary>
+        public async Task AyarlariGuncelleAsync(int id, LoraAyarlari yeniAyarlar)
+        {
+            var mevcut = await MevcutuGetirAsync(id);
+            YetkiyiDenetle(mevcut, "Bu öneri size ait bir projede olmadığı için değiştiremezsiniz.");
+
+            // İş kuralı: 16-bit LoRA hedef GPU'ya sığmıyorsa QLoRA kapatılamaz.
+            if (!yeniAyarlar.QLoraKullan && mevcut.QwenModel is { } model && model.TahminiLoraVramGb > mevcut.HedefVramGb)
+                throw new DogrulamaException(
+                    $"{model.Ad} LoRA ile ~{model.TahminiLoraVramGb:0.#} GB bellek ister; hedef GPU {mevcut.HedefVramGb} GB. " +
+                    "Bu model için QLoRA (4-bit) açık kalmalıdır.", "QLoRA");
+
+            await oneriler.GuncelleAsync(id, o => o.AyarlariGuncelle(yeniAyarlar));
+        }
+
+        /// <summary>Öneri silinemiyorsa nedenini (Türkçe) döndürür; silinebiliyorsa null.</summary>
+        public async Task<string?> SilmeEngeliniBulAsync(int id)
+        {
+            var mevcut = await MevcutuGetirAsync(id);
+            return YetkiliMi(mevcut) ? null : "Bu öneri size ait bir projede olmadığı için silemezsiniz.";
+        }
+
+        public async Task SilAsync(int id)
+        {
+            var engel = await SilmeEngeliniBulAsync(id);
+            if (engel is not null)
+                throw new IsKuraliException(engel);
+            await oneriler.SilAsync(id);   // bağlı eğitim işleri CASCADE ile silinir
+        }
+
+        // ------------------------------------------------------------ yardımcılar
+
+        async Task<Oneri> MevcutuGetirAsync(int id) =>
+            await oneriler.GetirAsync(id)
+            ?? throw new VeriErisimException("Öneri kaydı bulunamadı. Silinmiş olabilir; lütfen listeyi yenileyin.");
+
+        bool YetkiliMi(Oneri oneri) => oturum.YoneticiMi || oneri.VeriSeti?.Proje?.KullaniciId == Aktif.Id;
+
+        void YetkiyiDenetle(Oneri oneri, string mesaj)
+        {
+            if (!YetkiliMi(oneri))
+                throw new IsKuraliException(mesaj);
+        }
+    }
+}

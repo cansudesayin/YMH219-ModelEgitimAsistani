@@ -26,6 +26,7 @@ namespace ModelEgitimAsistani.Data
 
             using var db = contextFactory.CreateDbContext();
             db.Database.EnsureCreated();
+            SemayiGuncelle(db);
 
             if (!db.Modeller.Any())
                 db.Modeller.AddRange(QwenKatalogu.Olustur());
@@ -35,6 +36,35 @@ namespace ModelEgitimAsistani.Data
                                                   KullaniciRolu.Yonetici, VarsayilanYoneticiSifresi));
 
             db.SaveChanges();
+        }
+
+        /// <summary>
+        /// EnsureCreated var olan veritabanına sonradan eklenen sütunları EKLEMEZ. Önceki sürümle oluşturulmuş
+        /// bir .db dosyası silinmeden kullanılabilsin diye eksik sütunlar burada elle eklenir (küçük bir "göç").
+        /// </summary>
+        static void SemayiGuncelle(AppDbContext db)
+        {
+            // 6. adım: önerilerde hedef GPU belleği ve ayarların elle düzenlenme zamanı
+            SutunYoksaEkle(db, "Oneriler", "HedefVramGb", "INTEGER NOT NULL DEFAULT 15");
+            SutunYoksaEkle(db, "Oneriler", "AyarlarDuzenlenmeTarihi", "TEXT NULL");
+        }
+
+        static void SutunYoksaEkle(AppDbContext db, string tablo, string sutun, string tanim)
+        {
+            var baglanti = db.Database.GetDbConnection();
+            if (baglanti.State != System.Data.ConnectionState.Open)
+                baglanti.Open();
+
+            using (var komut = baglanti.CreateCommand())
+            {
+                // pragma_table_info: SQLite'ın tablo sütunlarını listeleyen yerleşik tablo fonksiyonu
+                komut.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{tablo}') WHERE name = '{sutun}'";
+                if (Convert.ToInt32(komut.ExecuteScalar()) > 0)
+                    return;
+            }
+            using var ekle = baglanti.CreateCommand();
+            ekle.CommandText = $"ALTER TABLE \"{tablo}\" ADD COLUMN \"{sutun}\" {tanim}";
+            ekle.ExecuteNonQuery();
         }
     }
 }

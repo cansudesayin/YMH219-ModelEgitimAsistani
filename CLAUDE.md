@@ -91,7 +91,14 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
   Yeni form/ekran yazınca görsel testi **yüksek DPI modunda** yap (`Application.SetHighDpiMode(PerMonitorV2)`) ve hata
   yollarını (boş alan, yanlış giriş) da dene; yoksa sorun gizli kalır.
 - **Zorunlu alan uyarısı `ZorunluAlanKontrolu` ile yapılır** (DXErrorProvider). `DXValidationProvider` simgeyi çizmiyor, KULLANMA.
-- Veritabanı şeması değişirse geliştirme DB'sini sil: `ModelEgitimAsistani/bin/Debug/net10.0-windows/Veri/`.
+- Veritabanı şeması değişirse: yeni SÜTUN ise `VeritabaniBaslatici.SemayiGuncelle`'ye `SutunYoksaEkle` satırı ekle
+  (kullanıcının deneme verisi korunur). Büyük değişiklikte (tablo/ilişki) geliştirme DB'sini sil: `ModelEgitimAsistani/bin/Debug/net10.0-windows/Veri/`.
+- **Öneri:** `OneriMotoru/` klasörü. `IModelRecommender` (Strategy) → `RuleBasedRecommender` (6a), `LlmRecommender` (6b).
+  Stratejiler DB bilmez, `OneriGirdisi` alır, `OneriTaslagi` döner; `OneriServisi` kaydeder. Uygun model listesi
+  `RuleBasedRecommender.UygunModeller` (yapay zekâ da aynı listeden seçer).
+- **Sonuç pencereleri** (analiz, öneri kartı) ortak `KartYardimcisi`'ni kullanır (kart, kart ızgarası, HTML kaçış/renk).
+- **Test düzeneği:** DevExpress deneme sürümünün "About DevExpress" kutusu test sürecini bekletebilir; düzenekte bu pencereyi
+  kapatan bir gözcü iş parçacığı var (yalnızca kendi test süreci için).
 - Her alt adımdan (4c, 4d...) sonra kullanıcının F5 kontrol sonucunu bekle, sonra devam et.
 - **Derleme:** `dotnet build ... -nodeReuse:false -p:UseSharedCompilation=false` ile çalıştır ve sonunda `dotnet build-server shutdown`
   çalıştır (Visual Studio'da dosya kilitlenmesi olmasın). Visual Studio'nun kendi MSBuild/VBCSCompiler süreçlerine (ebeveyni devenv.exe) DOKUNMA.
@@ -117,7 +124,7 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 3. Generic repository katmanı ✅
 4. CRUD ekranları + giriş ekranı: 4a giriş ✅, 4b ortak altyapı ✅, 4c Kullanıcılar ✅, 4d Model Kataloğu ✅, 4e Projeler ✅
 5. Veri setleri + DatasetAnalyzer hiyerarşisi + AnalyzerFactory: 5a Veri Setleri ekranı + `ornek-veriler/` ✅, 5b analizciler ✅
-6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama bağlantısı (WSL2, `qwen2.5:3b`)
+6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama bağlantısı (WSL2, `qwen2.5:3b`): 6a kural tabanlı + Öneriler ekranı ✅, 6b LlmRecommender + Ollama
 7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma
 8. Ana sayfa ve raporlar
 9. Birim testleri (xUnit)

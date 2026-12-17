@@ -88,6 +88,24 @@ eksik sütun, UTF-8 olmayan dosya vb.). Sonuç kaydedilir; **Analiz Sonucu** dü
 
 Bozuk dosyada (ör. `hatali-ornek.json`) analiz durur ve hatanın yerini söyleyen Türkçe bir mesaj gösterilir.
 
+### Model ve LoRA önerisi
+
+**Öneriler → Yeni** ile analiz edilmiş bir veri seti ve hedef GPU (varsayılan: ücretsiz Colab T4, 15 GB) seçilir.
+Uygulama katalogdaki aktif Qwen modelleri arasından birini ve LoRA ayarlarını (rank, alpha, dropout, öğrenme oranı,
+epoch, batch, gradyan birikimi, maksimum dizi uzunluğu, QLoRA) önerir; sonuç büyük bir **öneri kartında**, hangi
+yöntemin ürettiğini gösteren etiketle ("Ollama" / "Kural Tabanlı") ve madde madde gerekçesiyle açılır.
+Önerilen ayarlar **Düzenle** ile değiştirilebilir (kartta "elle değiştirildi" notu çıkar).
+
+Kural tabanlı yöntemin başlıca kuralları:
+
+| Karar | Kural |
+|---|---|
+| Model boyutu | Örnek sayısına göre basamak (< 200 → ~0,5B, < 2.000 → ~1,5B, < 20.000 → ~3B, daha fazlası → ~7B); üretken görevde bir basamak büyük, sınıflandırmada bir basamak küçük; Türkçe metin üretiminde en az ~1,5B |
+| Model seçimi | Hedef boyuta en yakın, bağlamı yeten ve GPU belleğine sığan aktif model; kod görevinde Coder modelleri |
+| LoRA / QLoRA | Tahmini 16-bit LoRA belleği GPU'yu aşıyorsa QLoRA (4-bit) |
+| Dizi uzunluğu | En uzun örnek + şablon payı, 2'nin kuvvetine yuvarlanır (256–4.096) |
+| Rank, epoch, batch | Az veride düşük rank ve yüksek dropout, daha çok epoch; batch dizi uzunluğu ve belleğe göre, gradyan birikimiyle tamamlanır |
+
 ## Proje yapısı ve OOP tasarımı
 
 Ayrıntılı geliştirme notları için: [docs/rapor-notlari.md](docs/rapor-notlari.md)

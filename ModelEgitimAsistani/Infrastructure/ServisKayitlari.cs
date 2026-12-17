@@ -4,6 +4,7 @@ using ModelEgitimAsistani.Data;
 using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
 using ModelEgitimAsistani.Analiz;
+using ModelEgitimAsistani.OneriMotoru;
 using ModelEgitimAsistani.Services;
 using ModelEgitimAsistani.Services.Kimlik;
 using ModelEgitimAsistani.Views;
@@ -55,6 +56,11 @@ namespace ModelEgitimAsistani.Infrastructure
             services.AddSingleton<VeriSetiServisi>();
             services.AddTransient<VeriSetleriView>();
             services.AddTransient<ModelKatalogView>();
+
+            // Öneri stratejileri (Strategy deseni). Durum tutmadıkları için tek örnek yeterli.
+            services.AddSingleton<RuleBasedRecommender>();
+            services.AddSingleton<OneriServisi>();
+            services.AddTransient<OnerilerView>();
             return services;
         }
     }

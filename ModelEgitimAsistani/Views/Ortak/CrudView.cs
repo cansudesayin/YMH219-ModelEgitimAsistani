@@ -153,8 +153,17 @@ namespace ModelEgitimAsistani.Views.Ortak
             }
             using var dialog = YeniDialogOlustur();
             if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
-                await YenileAsync();
+            {
+                await YenileAsync(dialog.KaydedilenId);   // yeni kayıt (Id biliniyorsa) seçili gelsin
+                await YeniKayitEklendiAsync(dialog);
+            }
         }
+
+        /// <summary>
+        /// Yeni kayıt eklenip liste yenilendikten sonra çalışır. Varsayılan: hiçbir şey yapmaz.
+        /// Alt sınıf ek bir adım isterse ezer (ör. Öneriler ekranı yeni önerinin kartını açar).
+        /// </summary>
+        protected virtual Task YeniKayitEklendiAsync(KayitDialogu dialog) => Task.CompletedTask;
 
         async Task DuzenleAsync()
         {
