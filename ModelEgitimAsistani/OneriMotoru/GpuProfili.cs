@@ -1,4 +1,4 @@
-namespace ModelEgitimAsistani.OneriMotoru
+﻿namespace ModelEgitimAsistani.OneriMotoru
 {
     /// <summary>
     /// Eğitimin yapılacağı GPU'nun kullanılabilir belleği. Öneri bu sınıra göre yapılır:

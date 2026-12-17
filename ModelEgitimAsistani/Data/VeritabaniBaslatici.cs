@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using ModelEgitimAsistani.Domain;
 
 namespace ModelEgitimAsistani.Data

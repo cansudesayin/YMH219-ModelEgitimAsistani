@@ -1,4 +1,4 @@
-using ModelEgitimAsistani.Domain;
+﻿using ModelEgitimAsistani.Domain;
 
 namespace ModelEgitimAsistani.OneriMotoru
 {
