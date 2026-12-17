@@ -582,3 +582,54 @@ Stratejiler veritabanını da bilmez: ihtiyaç duydukları her şey (`VeriSeti`,
   `[DesignerSerializationVisibility(Hidden)]` eklendi.
 - **Ollama hızı (6b için):** `qwen2.5:3b` bu bilgisayarda CPU'da çalışıyor; ilk yükleme ~37 sn, yanıt ~8 token/sn. Bu yüzden 6b'de
   ilerleme göstergesi, İptal ve zaman aşımı gerekecek.
+
+## Adım 6b: Yapay zekâ önerisi (LlmRecommender + Ollama)
+
+### Eklenen / değişen sınıflar
+| Sınıf | Görevi | OOP kavramı |
+|---|---|---|
+| `LlmRecommender` (`OneriMotoru/`) | Ollama'daki `qwen2.5:3b`'ye veri setini anlatır; model, rank, öğrenme oranı, epoch ve QLoRA'yı seçtirir; yanıtı denetler | `IModelRecommender`'ın **ikinci uygulaması** (Strategy), içinde `RuleBasedRecommender` (**kompozisyon**) |
+| `OllamaIstemcisi` (`OneriMotoru/Ollama/`) | HTTP: durum (`/api/tags`, `/api/ps`), ısıtma, akışlı sohbet (`/api/chat`, JSON şeması) | **Kapsülleme** (HttpClient dışarı açılmaz), tek sorumluluk |
+| `OllamaIsitici` | Açılışta modeli arka planda yükler; durumu (`Hazir`, `Yukleniyor`, `Erisilemedi`...) **olay** ile bildirir | `event`, `enum`, iş parçacığı güvenliği (`lock`) |
+| `OllamaAyarlari` | `appsettings.json` → "Ollama" bölümü (adres, model, zaman aşımı, keep_alive) | **Options deseni** (`IOptions<T>`, DI) |
+| `OllamaException` + `OllamaHataTuru` | Erişilemedi / ModelYok / ZamanAsimi / GecersizYanit | Özel **istisna sınıfı** |
+| `OneriServisi` (değişti) | Kullanıcının tercihine göre strateji seçer; `OllamaException` yakalanırsa kural tabanlıya düşer ve nedeni nota yazar | Strategy seçimi çalışma anında, **hata yönetimi** |
+| `IModelRecommender.OnerAsync` (değişti) | `IProgress<OneriIlerlemesi>` ve `CancellationToken` aldı | Arayüz evrimi; iki uygulama da uyarlandı |
+| `Oneri` (değişti) | `YapayZekaModeli`, `YanitSuresiMs`, hesaplanan `StratejiEtiketi` | Kapsülleme |
+| `OneriOlusturFormu` (yeniden yazıldı) | Yöntem seçimi, ısıtma durumu, "Yapay zekâ düşünüyor…" + süre + token, ilerleme çubuğu, İptal | Asenkron arayüz, `IProgress`, `CancellationTokenSource` |
+| `AccordionShellForm` (değişti) | Şeritte "Yapay Zekâ" grubu: canlı durum + Yeniden Dene | Olaya abone olma / abonelikten çıkma |
+| `RozetCizici.RozetKolonuYap<T>` | Satır nesnesinden rozet (strateji etiketi) | **Generic metot**, aşırı yükleme (overload) |
+
+### Strategy deseni artık iki uygulamalı
+`IModelRecommender strateji = tercih == YapayZeka ? yapayZeka : kuralTabanli;` — servis ve ekran aynı arayüzü çağırır.
+`LlmRecommender` kural tabanlı stratejiyi **içinde kullanır**: aday listesi, dizi uzunluğu, batch ve yedek değerler oradan gelir.
+Yani yapay zekâ "boş kâğıda" değil, uygulamanın güvenli sınırları içinde karar verir.
+
+### Yapay zekâya güvenmeden kullanmak
+- JSON şemasında `model` alanı yalnızca aday adlarını kabul eder (`enum`) → model uyduramaz.
+- Sayılar aralık denetiminden geçer (rank 2–128, lr 1e-5–1e-3, epoch 1–10); dışındaysa kural tabanlı değer + "Düzeltme" maddesi.
+- Model 16-bit LoRA ile GPU'ya sığmıyorsa QLoRA zorla açılır.
+- Gerekçe iki bölümlüdür: "Yapay zekânın değerlendirmesi" (YZ metni) ve "Uygulamanın denetimi" (kontroller).
+
+### Geri dönüş (fallback) yolları — hepsi denendi
+| Durum | Ne olur? | Süre |
+|---|---|---|
+| Ollama kapalı (yanlış port) | "Ollama'ya ulaşılamadı (...). WSL'de "ollama serve" çalışıyor mu?" + kural tabanlı | ~3 sn |
+| Model indirilmemiş | "Ollama çalışıyor ama "..." modeli indirilmemiş" + kural tabanlı | ~2 sn |
+| Zaman aşımı (denemede 3 sn) | "Yapay zekâ N sn içinde yanıt vermedi (zaman aşımı)" + kural tabanlı | N sn |
+| Kullanıcı İptal'e bastı | Kayıt yapılmaz, pencere açık kalır, "Öneri iptal edildi" mesajı | anında |
+| Çalışırken pencere kapatılmak istendi | Önce işlem iptal edilir; pencere açık kalır | anında |
+
+### Karşılaşılan zorluklar
+- **Yavaşlık:** model bu bilgisayarda CPU'da ve RAM dolu (boş ~0,5 GB) çalışıyor: ~2–3 token/sn. İlk sürümde uzun istemin
+  işlenmesi tek başına ~37 sn sürdü, üç öneri de 120 sn'yi aşıp kural tabanlıya düştü. Çözümler:
+  1. İstem kısaltıldı (en fazla 5 aday, kısa satırlar); yapay zekâya yalnızca 5 karar + 3 cümlelik gerekçe soruldu (alpha = 2×rank,
+     dropout ve batch hesaplanır). Yanıt ~250 → ~120 token.
+  2. **Önek önbelleği:** sistem mesajı sabit tutuldu ve ısıtmada bir kez işletildi; Ollama ortak başlangıcı önbellekte tuttuğu için
+     gerçek istekte yeniden işlenmez.
+  3. Açılışta arka planda ısıtma + `keep_alive=60m`.
+  Sonuç: üç örnek veri seti için yapay zekâ önerisi 35–70 sn'de geldi (önce >120 sn).
+- **Arka plan iş parçacığından arayüz güncelleme:** `OllamaIsitici.DurumDegisti` arka planda tetiklenir; formlar `BeginInvoke` ile
+  arayüz iş parçacığına aktarır ve kapanırken abonelikten çıkar (yoksa kapanmış forma çağrı gider).
+- **Akışlı yanıt:** `stream=true` ile satır satır gelen JSON (NDJSON) okunarak üretilen token sayısı canlı gösterildi.
+- **appsettings.json:** Visual Studio'dan başlatınca çalışma klasörü farklı olabildiği için `UseContentRoot(AppContext.BaseDirectory)`.

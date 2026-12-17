@@ -32,7 +32,9 @@ namespace ModelEgitimAsistani.OneriMotoru
         public OneriStratejisi Strateji => OneriStratejisi.KuralTabanli;
         public string Ad => "Kural tabanlı";
 
-        public Task<OneriTaslagi> OnerAsync(OneriGirdisi girdi, CancellationToken iptal = default)
+        /// <summary>Kural tabanlı öneri anında hesaplanır; ilerleme bildirmeye gerek yoktur.</summary>
+        public Task<OneriTaslagi> OnerAsync(OneriGirdisi girdi, IProgress<OneriIlerlemesi>? ilerleme = null,
+                                            CancellationToken iptal = default)
         {
             iptal.ThrowIfCancellationRequested();
             var vs = girdi.VeriSeti;

@@ -195,6 +195,10 @@ namespace ModelEgitimAsistani.Views.Ortak
             {
                 HataGoster(ex.Message);
             }
+            catch (OperationCanceledException)
+            {
+                HataGoster("İşlem iptal edildi; kayıt yapılmadı.");
+            }
             catch (Exception ex)
             {
                 HataGoster($"Beklenmeyen bir hata oluştu: {ex.Message}");
@@ -206,7 +210,11 @@ namespace ModelEgitimAsistani.Views.Ortak
             }
         }
 
-        void HataGoster(string mesaj) => _hataEtiketi.Text = mesaj;
+        void HataGoster(string mesaj)
+        {
+            if (!IsDisposed)   // uzun süren kayıt sırasında pencere kapatılmış olabilir
+                _hataEtiketi.Text = mesaj;
+        }
 
         void HataTemizle()
         {

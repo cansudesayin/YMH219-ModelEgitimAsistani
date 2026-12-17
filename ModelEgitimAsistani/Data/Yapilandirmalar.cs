@@ -92,6 +92,7 @@ namespace ModelEgitimAsistani.Data
             b.ToTable("Oneriler");
             b.Property(o => o.Gerekce).IsRequired().HasMaxLength(4000);
             b.Property(o => o.StratejiNotu).HasMaxLength(500);
+            b.Property(o => o.YapayZekaModeli).HasMaxLength(100);
 
             // LoraAyarlari ayrı tablo DEĞİL; Oneriler tablosunda Lora_* sütunları olarak saklanır.
             b.OwnsOne(o => o.Ayarlar, lora =>

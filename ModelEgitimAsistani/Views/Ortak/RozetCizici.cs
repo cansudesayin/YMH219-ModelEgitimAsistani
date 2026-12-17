@@ -12,7 +12,19 @@ namespace ModelEgitimAsistani.Views.Ortak
     /// </summary>
     public static class RozetCizici
     {
-        public static void RozetKolonuYap(this GridView gorunum, GridColumn kolon, Func<object?, Rozet?> donustur)
+        /// <summary>Rozet, hücrenin DEĞERİNDEN üretilir (ör. bool → "Aktif"/"Pasif").</summary>
+        public static void RozetKolonuYap(this GridView gorunum, GridColumn kolon, Func<object?, Rozet?> donustur) =>
+            RozetKolonuYap(gorunum, kolon, (Func<RowCellCustomDrawEventArgs, Rozet?>)(e => donustur(e.CellValue)));
+
+        /// <summary>
+        /// Rozet, satırın NESNESİNDEN üretilir (ör. öneri → strateji etiketi ve rengi). Metin ve renk birden çok
+        /// özelliğe bağlıysa kullanılır. GENERIC metot: <typeparamref name="T"/> satır türüdür (ör. Oneri).
+        /// </summary>
+        public static void RozetKolonuYap<T>(this GridView gorunum, GridColumn kolon, Func<T, Rozet?> satirdan) where T : class =>
+            RozetKolonuYap(gorunum, kolon, (Func<RowCellCustomDrawEventArgs, Rozet?>)(e =>
+                gorunum.GetRow(e.RowHandle) is T satir ? satirdan(satir) : null));
+
+        static void RozetKolonuYap(GridView gorunum, GridColumn kolon, Func<RowCellCustomDrawEventArgs, Rozet?> donustur)
         {
             kolon.OptionsColumn.AllowEdit = false;
             // Rozet yazısı "…" ile kesilmesin: tablo daralsa da rozet sütunu kendi payından dar olmaz.
@@ -21,7 +33,7 @@ namespace ModelEgitimAsistani.Views.Ortak
             gorunum.CustomDrawCell += (sender, e) =>
             {
                 if (e.Column != kolon) return;
-                var rozet = donustur(e.CellValue);
+                var rozet = donustur(e);
                 if (rozet is null) return;
 
                 // 1) Hücrenin arka planını (seçili satır rengi dahil) normal şekilde boya.

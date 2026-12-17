@@ -96,6 +96,11 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 - **Öneri:** `OneriMotoru/` klasörü. `IModelRecommender` (Strategy) → `RuleBasedRecommender` (6a), `LlmRecommender` (6b).
   Stratejiler DB bilmez, `OneriGirdisi` alır, `OneriTaslagi` döner; `OneriServisi` kaydeder. Uygun model listesi
   `RuleBasedRecommender.UygunModeller` (yapay zekâ da aynı listeden seçer).
+- **Ollama kodu:** `OneriMotoru/Ollama/`. `OllamaIstemcisi` (HTTP, tek örnek), `OllamaIsitici` (girişten sonra arka planda ısıtma,
+  `DurumDegisti` olayı → abone formlar `BeginInvoke` kullanır ve kapanırken abonelikten çıkar), ayarlar `appsettings.json` → `OllamaAyarlari`
+  (`IOptions`). Ollama hatası `OllamaException`; `OneriServisi` yakalayıp kural tabanlıya düşer ve nedeni `StratejiNotu`'na yazar.
+  Model CPU'da yavaş (~2-3 token/sn): istemi ve istenen JSON alanlarını KISA tut; `LlmRecommender.SistemMesaji` sabit kalmalı
+  (ısıtmada önbelleğe alınır).
 - **Sonuç pencereleri** (analiz, öneri kartı) ortak `KartYardimcisi`'ni kullanır (kart, kart ızgarası, HTML kaçış/renk).
 - **Test düzeneği:** DevExpress deneme sürümünün "About DevExpress" kutusu test sürecini bekletebilir; düzenekte bu pencereyi
   kapatan bir gözcü iş parçacığı var (yalnızca kendi test süreci için).
@@ -124,7 +129,7 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 3. Generic repository katmanı ✅
 4. CRUD ekranları + giriş ekranı: 4a giriş ✅, 4b ortak altyapı ✅, 4c Kullanıcılar ✅, 4d Model Kataloğu ✅, 4e Projeler ✅
 5. Veri setleri + DatasetAnalyzer hiyerarşisi + AnalyzerFactory: 5a Veri Setleri ekranı + `ornek-veriler/` ✅, 5b analizciler ✅
-6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama bağlantısı (WSL2, `qwen2.5:3b`): 6a kural tabanlı + Öneriler ekranı ✅, 6b LlmRecommender + Ollama
+6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama bağlantısı (WSL2, `qwen2.5:3b`): 6a kural tabanlı + Öneriler ekranı ✅, 6b LlmRecommender + Ollama ✅
 7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma
 8. Ana sayfa ve raporlar
 9. Birim testleri (xUnit)

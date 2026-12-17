@@ -63,7 +63,8 @@ namespace ModelEgitimAsistani.Views
                 AutoSizeMode = LabelAutoSizeMode.None,
                 BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.Simple,
                 Padding = new Padding(LogicalToDeviceUnits(16)),
-                Text = $"<color={GriHtml}>ÖNERİLEN MODEL</color>     {RozetHtml(TemaRenkleri.StratejiRozeti(oneri.Strateji))}<br>" +
+                Text = $"<color={GriHtml}>ÖNERİLEN MODEL</color>     {RozetHtml(TemaRenkleri.StratejiRozeti(oneri))}" +
+                       (oneri.YanitSuresiMs is int ms ? $"  <color={GriHtml}>yanıt süresi {ms / 1000.0:0.#} sn</color>" : "") + "<br>" +
                        $"<size=+12><b><color={RenkHtml(TemaRenkleri.Vurgu)}>{Html(model.Ad)}</color></b></size><br>" +
                        $"{model.ParametreMilyar:0.#} milyar parametre · {model.BaglamUzunlugu:N0} token bağlam · " +
                        $"{model.Uzmanlik.GorunenAd()} · {Html(model.Lisans)}<br>" +

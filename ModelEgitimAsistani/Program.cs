@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModelEgitimAsistani.Data;
 using ModelEgitimAsistani.Infrastructure;
+using ModelEgitimAsistani.OneriMotoru.Ollama;
 using ModelEgitimAsistani.Services.Kimlik;
 using ModelEgitimAsistani.Views;
 using ModelEgitimAsistani.Views.Ortak;
@@ -49,6 +50,10 @@ namespace ModelEgitimAsistani
                         return;
                 }
 
+                // Yapay zekâ modelini ARKA PLANDA belleğe yükle: kullanıcı menülerde gezinirken model hazırlanır,
+                // ilk öneride ~40 sn'lik yükleme beklenmez. Hata fırlatmaz; sonuç ana pencerede durum olarak görünür.
+                _ = host.Services.GetRequiredService<OllamaIsitici>().IsitAsync();
+
                 Application.Run(new AccordionShellForm(host.Services));
 
                 if (oturum.OturumAcikMi)
@@ -62,11 +67,14 @@ namespace ModelEgitimAsistani
         static IHostBuilder CreateHostBuilder()
         {
             return Host.CreateDefaultBuilder()
+                // appsettings.json programın yanından okunsun (Visual Studio'dan ya da başka klasörden başlatılsa da).
+                .UseContentRoot(AppContext.BaseDirectory)
                 .ConfigureServices((context, services) =>
                 {
-                    services.AddVeriKatmani();   // DbContext, başlatıcı ve repository'ler
-                    services.AddKimlik();        // oturum, giriş servisi ve giriş formu
-                    services.AddEkranlar();      // menüden açılan ekranlar
+                    services.AddVeriKatmani();                        // DbContext, başlatıcı ve repository'ler
+                    services.AddKimlik();                             // oturum, giriş servisi ve giriş formu
+                    services.AddYapayZeka(context.Configuration);     // Ollama ayarları, ısıtıcı, öneri stratejileri
+                    services.AddEkranlar();                           // menüden açılan ekranlar
                 });
         }
 

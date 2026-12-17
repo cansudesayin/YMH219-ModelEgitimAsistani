@@ -7,7 +7,7 @@ namespace ModelEgitimAsistani.OneriMotoru
     ///
     /// Aynı soruya ("bu veri seti için hangi model ve ayarlar?") iki farklı yoldan cevap verilir:
     ///  - <see cref="RuleBasedRecommender"/>: açıkça yazılmış kurallarla (her zaman çalışır),
-    ///  - LlmRecommender: Ollama'daki yerel Qwen modeline sorarak (yapay zekâ; 6b'de eklenir).
+    ///  - <see cref="LlmRecommender"/>: Ollama'daki yerel Qwen modeline sorarak (yapay zekâ).
     ///
     /// Öneriyi kullanan kod (OneriServisi) yalnızca bu arayüzü bilir: strateji değişse de servis ve ekran değişmez.
     /// Bu, POLİMORFİZM'in tipik kullanımıdır: <c>IModelRecommender strateji = ...; strateji.OnerAsync(girdi)</c>
@@ -22,9 +22,11 @@ namespace ModelEgitimAsistani.OneriMotoru
         string Ad { get; }
 
         /// <summary>
-        /// Girdiye göre bir öneri taslağı üretir. Uzun sürebilecek stratejiler (yapay zekâ) <paramref name="iptal"/>
-        /// ile durdurulabilir. Öneri yapılamıyorsa Türkçe mesajlı bir istisna fırlatır.
+        /// Girdiye göre bir öneri taslağı üretir. Uzun sürebilecek stratejiler (yapay zekâ) ilerlemeyi
+        /// <paramref name="ilerleme"/> ile bildirir ve <paramref name="iptal"/> ile durdurulabilir.
+        /// Öneri yapılamıyorsa Türkçe mesajlı bir istisna fırlatır.
         /// </summary>
-        Task<OneriTaslagi> OnerAsync(OneriGirdisi girdi, CancellationToken iptal = default);
+        Task<OneriTaslagi> OnerAsync(OneriGirdisi girdi, IProgress<OneriIlerlemesi>? ilerleme = null,
+                                     CancellationToken iptal = default);
     }
 }

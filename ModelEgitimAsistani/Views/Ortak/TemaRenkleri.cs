@@ -57,11 +57,11 @@ namespace ModelEgitimAsistani.Views.Ortak
         public static Rozet AnalizRozeti(bool analizEdildi) =>
             analizEdildi ? new Rozet("Analiz edildi", Yesil) : new Rozet("Analiz bekliyor", Gri);
 
-        /// <summary>Öneriyi hangi stratejinin ürettiği: yapay zekâ vurgu renginde, kural tabanlı gri.</summary>
-        public static Rozet StratejiRozeti(OneriStratejisi strateji) => strateji switch
-        {
-            OneriStratejisi.YapayZeka => new Rozet("Ollama (Yapay Zekâ)", Vurgu),
-            _ => new Rozet("Kural Tabanlı", Gri),
-        };
+        /// <summary>
+        /// Öneriyi hangi stratejinin ürettiği: yapay zekâ vurgu renginde, kural tabanlı gri.
+        /// Metin önerinin kendi etiketidir, ör. "Yapay Zekâ (Ollama · qwen2.5:3b)".
+        /// </summary>
+        public static Rozet StratejiRozeti(Oneri oneri) =>
+            new(oneri.StratejiEtiketi, oneri.Strateji == OneriStratejisi.YapayZeka ? Vurgu : Gri);
     }
 }

@@ -1,7 +1,10 @@
 ﻿using DevExpress.Images;
 using DevExpress.Utils;
 using DevExpress.XtraEditors;
+using DevExpress.XtraBars;
 using DevExpress.XtraBars.Navigation;
+using DevExpress.XtraBars.Ribbon;
+using ModelEgitimAsistani.OneriMotoru.Ollama;
 using Microsoft.Extensions.DependencyInjection;
 using ModelEgitimAsistani.Data;
 using ModelEgitimAsistani.Domain;
@@ -35,6 +38,7 @@ namespace ModelEgitimAsistani
 
             MenuyuOlustur();
             OturumGrubunuHazirla();
+            YapayZekaGrubunuHazirla();
         }
 
         public IServiceProvider Services { get; private set; } = null!;
@@ -113,6 +117,58 @@ namespace ModelEgitimAsistani
             bsiKullanici.ImageOptions.SvgImage = Simgeler.Al("svgimages/business objects/bo_user.svg");
             bbiCikis.ImageOptions.SvgImage = Simgeler.Al("svgimages/outlook inspired/close.svg");
             bbiSifreDegistir.ImageOptions.SvgImage = Simgeler.Al("svgimages/business objects/bo_security_permission.svg");
+        }
+
+        // ------------------------------------------------------------ Yapay zekâ durumu
+
+        readonly BarStaticItem _yzDurum = new() { AllowHtmlText = DefaultBoolean.True };
+        readonly BarButtonItem _yzYeniden = new() { Caption = "Yeniden Dene" };
+        OllamaIsitici? _isitici;
+
+        /// <summary>
+        /// Şeride "Yapay Zekâ" grubu ekler: modelin arka planda ısınma durumu (Hazır / Yükleniyor / Ulaşılamadı) canlı görünür.
+        /// "Yeniden Dene" Ollama'yı tekrar kontrol eder (ör. WSL'de ollama serve sonradan başlatıldıysa).
+        /// </summary>
+        void YapayZekaGrubunuHazirla()
+        {
+            _isitici = Services.GetRequiredService<OllamaIsitici>();
+            _yzYeniden.ImageOptions.SvgImage = Simgeler.Al("svgimages/icon builder/actions_refresh.svg");
+            _yzYeniden.ItemClick += (_, _) => _ = _isitici.IsitAsync();
+            ribbonControl1.Items.AddRange(new BarItem[] { _yzDurum, _yzYeniden });
+
+            var grup = new RibbonPageGroup("Yapay Zekâ") { AllowTextClipping = false };
+            grup.ItemLinks.Add(_yzDurum);
+            grup.ItemLinks.Add(_yzYeniden);
+            ribbonPageGenel.Groups.Add(grup);
+
+            // Isıtıcı arka plan iş parçacığından haber verir; şerit yalnızca arayüz iş parçacığında güncellenir.
+            _isitici.DurumDegisti += IsiticiDurumuDegisti;
+            FormClosed += (_, _) => _isitici.DurumDegisti -= IsiticiDurumuDegisti;
+            YapayZekaDurumunuGoster();
+        }
+
+        void IsiticiDurumuDegisti(object? sender, EventArgs e)
+        {
+            if (IsHandleCreated && !IsDisposed)
+                BeginInvoke(YapayZekaDurumunuGoster);
+        }
+
+        void YapayZekaDurumunuGoster()
+        {
+            if (_isitici is null) return;
+            var (renk, kisa) = _isitici.Durum switch
+            {
+                IsinmaDurumu.Hazir => (TemaRenkleri.Yesil, $"Hazır ({_isitici.Model})"),
+                IsinmaDurumu.Yukleniyor => (TemaRenkleri.Turuncu, "Model yükleniyor…"),
+                IsinmaDurumu.Kontrol => (TemaRenkleri.Turuncu, "Kontrol ediliyor…"),
+                IsinmaDurumu.Baslamadi => (TemaRenkleri.Gri, "Bekleniyor"),
+                IsinmaDurumu.ModelYok => (TemaRenkleri.Gri, "Model indirilmemiş"),
+                IsinmaDurumu.Erisilemedi => (TemaRenkleri.Gri, "Ollama'ya ulaşılamadı"),
+                _ => (TemaRenkleri.Gri, "Hazırlanamadı"),
+            };
+            _yzDurum.Caption = $"<color={renk.R},{renk.G},{renk.B}>●</color> Yapay zekâ: {kisa}";
+            _yzDurum.Hint = _isitici.Aciklama;   // ayrıntı fareyle üzerine gelince
+            _yzYeniden.Enabled = _isitici.Durum is not (IsinmaDurumu.Kontrol or IsinmaDurumu.Yukleniyor);
         }
 
         /// <summary>Şerit düğmesi: oturum açan kullanıcının kendi şifresini değiştirmesi.</summary>

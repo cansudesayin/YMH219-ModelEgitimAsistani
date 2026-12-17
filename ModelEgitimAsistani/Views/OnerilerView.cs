@@ -1,4 +1,5 @@
 ﻿using ModelEgitimAsistani.Domain;
+using ModelEgitimAsistani.OneriMotoru.Ollama;
 using ModelEgitimAsistani.Repositories;
 using ModelEgitimAsistani.Services;
 using ModelEgitimAsistani.Views.Ortak;
@@ -15,11 +16,13 @@ namespace ModelEgitimAsistani.Views
     public class OnerilerView : CrudView<Oneri>
     {
         readonly OneriServisi servis;
+        readonly OllamaIsitici isitici;
         List<VeriSeti> _veriSetiAdaylari = [];
 
-        public OnerilerView(OneriServisi servis, IRepository<Oneri> repository) : base(repository)
+        public OnerilerView(OneriServisi servis, OllamaIsitici isitici, IRepository<Oneri> repository) : base(repository)
         {
             this.servis = servis;
+            this.isitici = isitici;
             Liste.EkDugmeEkle("Öneri Kartı", "svgimages/icon builder/actions_zoom.svg",
                 async (_, _) => await KartiGosterAsync(SeciliKayit?.Id), genislik: 140, secimGerekir: true);
         }
@@ -42,8 +45,8 @@ namespace ModelEgitimAsistani.Views
             Liste.KolonEkle("QwenModel.Ad", "Önerilen Model", 190);
             Liste.KolonEkle("Yontem", "Yöntem", 100);
             Liste.KolonEkle("HedefVramGb", "GPU", 70, "0 'GB'", sayisal: true);
-            var strateji = Liste.KolonEkle("Strateji", "Strateji", 150);
-            Liste.Gorunum.RozetKolonuYap(strateji, deger => deger is OneriStratejisi s ? TemaRenkleri.StratejiRozeti(s) : null);
+            var strateji = Liste.KolonEkle("StratejiEtiketi", "Strateji", 230);
+            Liste.Gorunum.RozetKolonuYap<Oneri>(strateji, TemaRenkleri.StratejiRozeti);   // etiket + renk satırdaki öneriden
             Liste.KolonEkle("OlusturmaTarihi", "Tarih", 120, "g");
         }
 
@@ -55,7 +58,7 @@ namespace ModelEgitimAsistani.Views
         }
 
         protected override KayitDialogu YeniDialogOlustur() =>
-            new OneriOlusturFormu(servis, _veriSetiAdaylari, SeciliKayit?.VeriSetiId);
+            new OneriOlusturFormu(servis, isitici, _veriSetiAdaylari, SeciliKayit?.VeriSetiId);
 
         protected override KayitDialogu DuzenleDialogOlustur(Oneri kayit) => new OneriDuzenleFormu(servis, kayit);
 

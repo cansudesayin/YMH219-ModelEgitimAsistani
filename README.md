@@ -65,6 +65,24 @@ ollama serve
 ```
 Ollama çalışmıyorsa uygulama kural tabanlı öneriye geçer ve bunu ekranda belirtir.
 
+Adres ve model adı koda gömülü değildir; programın yanındaki **`appsettings.json`** dosyasından okunur:
+
+```json
+{ "Ollama": { "Adres": "http://localhost:11434", "Model": "qwen2.5:3b",
+              "ZamanAsimiSaniye": 120, "BaglantiZamanAsimiSaniye": 3, "KeepAlive": "60m" } }
+```
+
+Bekleme süresini kısaltan önlemler (model CPU'da çalıştığında bir yanıt 30–70 sn sürebilir):
+- **Arka planda ısıtma:** girişten hemen sonra model belleğe yüklenir ve öneri isteminin sabit kısmı işlenip önbelleğe
+  alınır. Durum şeridin **Yapay Zekâ** grubunda görünür (● Hazır / Model yükleniyor / Ollama'ya ulaşılamadı);
+  **Yeniden Dene** ile tekrar kontrol edilir (ör. `ollama serve` sonradan başlatıldıysa).
+- **`keep_alive` = 60 dk:** model her istekten sonra bellekte kalır.
+- **Kısa istem ve yanıt:** yapay zekâya yalnızca asıl kararlar (model, rank, öğrenme oranı, epoch, QLoRA) ve kısa bir gerekçe
+  sorulur; diğer ayarlar veri analizinden hesaplanır.
+- **Bekleme ekranı:** "Yapay zekâ düşünüyor…", geçen süre, üretilen token sayısı ve **İptal** düğmesi.
+- **Zaman aşımı (120 sn):** aşılırsa öneri kural tabanlı yöntemle yapılır; kartta turuncu bir notla açıkça yazılır.
+- Demoda hız için diğer ağır programları (tarayıcı, oyun başlatıcısı vb.) kapatmak işe yarar: model RAM'de çalışır.
+
 ## Örnek veri setleri
 
 Denemek için [`ornek-veriler/`](ornek-veriler/) klasöründe küçük, Türkçe veri setleri vardır:
@@ -93,8 +111,13 @@ Bozuk dosyada (ör. `hatali-ornek.json`) analiz durur ve hatanın yerini söyley
 **Öneriler → Yeni** ile analiz edilmiş bir veri seti ve hedef GPU (varsayılan: ücretsiz Colab T4, 15 GB) seçilir.
 Uygulama katalogdaki aktif Qwen modelleri arasından birini ve LoRA ayarlarını (rank, alpha, dropout, öğrenme oranı,
 epoch, batch, gradyan birikimi, maksimum dizi uzunluğu, QLoRA) önerir; sonuç büyük bir **öneri kartında**, hangi
-yöntemin ürettiğini gösteren etiketle ("Ollama" / "Kural Tabanlı") ve madde madde gerekçesiyle açılır.
-Önerilen ayarlar **Düzenle** ile değiştirilebilir (kartta "elle değiştirildi" notu çıkar).
+yöntemin ürettiğini gösteren etiketle ("Yapay Zekâ (Ollama · qwen2.5:3b)" + yanıt süresi / "Kural Tabanlı") ve
+gerekçesiyle açılır. Önerilen ayarlar **Düzenle** ile değiştirilebilir (kartta "elle değiştirildi" notu çıkar).
+
+**Yöntem** seçimi: *Yapay zekâ (Ollama)* (varsayılan) veya *Kural tabanlı* (anında). Yapay zekâ seçildiğinde model yalnızca
+uygun adaylar arasından seçebilir (JSON şeması ile zorlanır) ve yanıtı uygulama denetler: aralık dışı değerler düzeltilir,
+belleğe sığmayan modelde QLoRA açılır, gerekçenin altına "Uygulamanın denetimi" maddeleri eklenir. Ollama'ya ulaşılamazsa,
+model indirilmemişse veya süre dolarsa öneri kural tabanlı yapılır ve kartta nedeni yazılır.
 
 Kural tabanlı yöntemin başlıca kuralları:
 

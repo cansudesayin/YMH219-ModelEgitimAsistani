@@ -47,6 +47,9 @@ namespace ModelEgitimAsistani.Data
             // 6. adım: önerilerde hedef GPU belleği ve ayarların elle düzenlenme zamanı
             SutunYoksaEkle(db, "Oneriler", "HedefVramGb", "INTEGER NOT NULL DEFAULT 15");
             SutunYoksaEkle(db, "Oneriler", "AyarlarDuzenlenmeTarihi", "TEXT NULL");
+            // 6b: yapay zekâ önerisinde kullanılan model ve yanıt süresi
+            SutunYoksaEkle(db, "Oneriler", "YapayZekaModeli", "TEXT NULL");
+            SutunYoksaEkle(db, "Oneriler", "YanitSuresiMs", "INTEGER NULL");
         }
 
         static void SutunYoksaEkle(AppDbContext db, string tablo, string sutun, string tanim)

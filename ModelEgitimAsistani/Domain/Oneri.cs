@@ -17,7 +17,8 @@ namespace ModelEgitimAsistani.Domain
         private Oneri() { }
 
         public Oneri(int veriSetiId, int qwenModelId, OneriStratejisi strateji, LoraAyarlari ayarlar,
-                     string gerekce, int hedefVramGb, string? stratejiNotu = null)
+                     string gerekce, int hedefVramGb, string? stratejiNotu = null,
+                     string? yapayZekaModeli = null, TimeSpan? yanitSuresi = null)
         {
             VeriSetiId = Dogrula.Secilmis(veriSetiId, "veri seti");
             QwenModelId = Dogrula.Secilmis(qwenModelId, "model");
@@ -26,6 +27,12 @@ namespace ModelEgitimAsistani.Domain
             Gerekce = Dogrula.ZorunluMetin(gerekce, "Gerekçe", enFazla: 4000);
             HedefVramGb = Dogrula.Aralik(hedefVramGb, EnAzVramGb, EnFazlaVramGb, "Hedef GPU belleği (GB)");
             StratejiNotu = Dogrula.SecimliMetin(stratejiNotu, "Strateji notu", 500);
+            // Yapay zekâ bilgisi yalnızca yapay zekâ önerisinde anlamlıdır.
+            if (strateji == OneriStratejisi.YapayZeka)
+            {
+                YapayZekaModeli = Dogrula.SecimliMetin(yapayZekaModeli, "Yapay zekâ modeli", 100);
+                YanitSuresiMs = yanitSuresi is { } s ? (int)Math.Round(s.TotalMilliseconds) : null;
+            }
         }
 
         public int VeriSetiId { get; private set; }
@@ -42,6 +49,18 @@ namespace ModelEgitimAsistani.Domain
         /// Ör. "Ollama'ya ulaşılamadı; kural tabanlı öneriye geçildi."
         /// </summary>
         public string? StratejiNotu { get; private set; }
+
+        /// <summary>Öneriyi üreten yerel yapay zekâ modeli (ör. "qwen2.5:3b"); kural tabanlı öneride null.</summary>
+        public string? YapayZekaModeli { get; private set; }
+
+        /// <summary>Yapay zekânın yanıt süresi (milisaniye); kural tabanlı öneride null.</summary>
+        public int? YanitSuresiMs { get; private set; }
+
+        /// <summary>Listede ve kartta gösterilen strateji etiketi, ör. "Yapay Zekâ (Ollama · qwen2.5:3b)".</summary>
+        [NotMapped]
+        public string StratejiEtiketi => Strateji == OneriStratejisi.YapayZeka
+            ? $"Yapay Zekâ (Ollama{(YapayZekaModeli is null ? "" : " · " + YapayZekaModeli)})"
+            : "Kural Tabanlı";
 
         /// <summary>Öneri yapılırken hedeflenen GPU belleği (GB), ör. Colab T4 için 15.</summary>
         public int HedefVramGb { get; private set; }

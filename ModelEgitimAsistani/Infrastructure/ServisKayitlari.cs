@@ -4,7 +4,9 @@ using ModelEgitimAsistani.Data;
 using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
 using ModelEgitimAsistani.Analiz;
+using Microsoft.Extensions.Configuration;
 using ModelEgitimAsistani.OneriMotoru;
+using ModelEgitimAsistani.OneriMotoru.Ollama;
 using ModelEgitimAsistani.Services;
 using ModelEgitimAsistani.Services.Kimlik;
 using ModelEgitimAsistani.Views;
@@ -57,10 +59,22 @@ namespace ModelEgitimAsistani.Infrastructure
             services.AddTransient<VeriSetleriView>();
             services.AddTransient<ModelKatalogView>();
 
-            // Öneri stratejileri (Strategy deseni). Durum tutmadıkları için tek örnek yeterli.
-            services.AddSingleton<RuleBasedRecommender>();
             services.AddSingleton<OneriServisi>();
             services.AddTransient<OnerilerView>();
+            return services;
+        }
+
+        /// <summary>
+        /// Öneri stratejileri ve Ollama. Ayarlar appsettings.json'un "Ollama" bölümünden okunur (koda gömülmez).
+        /// Hepsi tek örnek: HttpClient'ın bir kez oluşturulması önerilir; ısıtıcının durumu her yerde aynı görünmeli.
+        /// </summary>
+        public static IServiceCollection AddYapayZeka(this IServiceCollection services, IConfiguration ayarlar)
+        {
+            services.Configure<OllamaAyarlari>(ayarlar.GetSection("Ollama"));
+            services.AddSingleton<OllamaIstemcisi>();
+            services.AddSingleton<OllamaIsitici>();
+            services.AddSingleton<RuleBasedRecommender>();   // Strategy 1: kural tabanlı
+            services.AddSingleton<LlmRecommender>();         // Strategy 2: yapay zekâ (Ollama)
             return services;
         }
     }
