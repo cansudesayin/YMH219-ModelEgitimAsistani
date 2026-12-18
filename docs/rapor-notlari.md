@@ -802,3 +802,11 @@ mesaj biçiminde; gömülü ayar JSON dosyasıyla aynı). Hata yolları: başka 
 dosyası, yazma izni olmayan klasör → Türkçe mesaj. Aynı işin ikinci dışa aktarımı yeni klasöre ("(Colab) 2"). Gerçek
 geliştirme veritabanının kopyasında yeni sütun eklendi. **Denenemeyen:** GPU gerektiren hücreler (model yükleme, eğitim)
 yerel makinede çalıştırılamadı; Colab'da denenmeli.
+
+### 7c kontrol düzeltmesi
+- **Hata:** DevExpress'in ağaç görünümlü klasör penceresinde "Yeni Klasör" ile açılıp yeniden adlandırılan klasör için pencere
+  yeniden adlandırmadan ÖNCEKİ yolu döndürüyordu → "Dışa aktarılacak klasör bulunamadı".
+- **Çözüm:** Windows'un standart klasör seçme penceresi (`FolderBrowserDialog`, Gezgin görünümü, Windows dilinde) kullanıldı;
+  seçilen klasörün gerçek yolunu döndürür. Son seçilen klasör hatırlanır (yoksa Belgeler'den başlar).
+- **Test:** pencerenin açıldığı, Türkçe olduğu ve test klasöründen başladığı doğrulandı; pencere İptal ile kapatıldı
+  (kullanıcı klasörlerine hiçbir şey yazılmadı; Belgeler/Masaüstü içeriği öncesi-sonrası karşılaştırıldı).

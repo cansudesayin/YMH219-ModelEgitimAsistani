@@ -129,6 +129,8 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 - **Colab dışa aktarma:** `DisaAktarim/`. Soyut `DisaAktarici` → JSON/YAML/Notebook/BENIOKU; hepsi `EgitimYapilandirmasi`'ndan
   (tek kaynak) üretir, diske yazmaz. `ColabDisaAktarmaServisi` DI'dan `IEnumerable<DisaAktarici>` alır. Yeni biçim = alt sınıf +
   DI satırı. Notebook ayarları gömer; Python hücreleri `const` ham metin (CRLF → `\n`'e çevrilir).
+- **Klasör seçme:** Windows'un standart `FolderBrowserDialog`'u kullanılır (DevExpress `XtraFolderBrowserDialog` yeniden
+  adlandırılan yeni klasörde eski yolu döndürüyordu). Testte pencere başlığından bulunur ve WM_CLOSE (İptal) ile kapatılır.
 - **Test uyarısı:** klasör/dosya seçme penceresini testte ONAYLAMA: scratchpad yolu açılamazsa pencere Masaüstü'ne düşer ve
   kullanıcının gerçek klasörüne yazılır (OneDrive boş klasörleri kilitler, silinemez). Servisi doğrudan test klasörüyle çağır.
 - **LayoutControl başlığı:** DevExpress bazı kontrollerde (ilerleme çubuğu, grafik, onay kutusu) başlığı kendiliğinden gizler,

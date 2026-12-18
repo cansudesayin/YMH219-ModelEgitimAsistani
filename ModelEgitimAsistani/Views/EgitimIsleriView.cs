@@ -102,13 +102,19 @@ namespace ModelEgitimAsistani.Views
         {
             if (SeciliKayit is not { } is_) return;
 
-            using var dialog = new XtraFolderBrowserDialog
+            // Windows'un STANDART klasör seçme penceresi (Gezgin görünümü, Windows dilinde). DevExpress'in ağaç görünümlü
+            // penceresi "Yeni Klasör" ile açılıp yeniden adlandırılan klasör için ESKİ adı ("Yeni Klasör") döndürüyordu;
+            // standart pencere seçilen klasörün gerçek yolunu verir.
+            using var dialog = new FolderBrowserDialog
             {
-                Title = "Colab dosyalarının oluşturulacağı klasörü seçin",
-                Description = "Seçtiğiniz klasörün içinde işe ait yeni bir klasör açılır.",
-                SelectedPath = _sonKlasor ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                Description = "Colab dosyalarının oluşturulacağı klasörü seçin (içinde işe ait yeni bir klasör açılır)",
+                UseDescriptionForTitle = true,
+                ShowNewFolderButton = true,
+                InitialDirectory = _sonKlasor is { } son && Directory.Exists(son)
+                    ? son
+                    : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
             };
-            if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+            if (dialog.ShowDialog(FindForm()) != DialogResult.OK || string.IsNullOrWhiteSpace(dialog.SelectedPath)) return;
             _sonKlasor = dialog.SelectedPath;
 
             DisaAktarimSonucu sonuc;
