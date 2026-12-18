@@ -92,7 +92,7 @@ namespace ModelEgitimAsistani.Views
 
             // ---- İlerleme çubuğu
             _ilerleme.Properties.Minimum = 0;
-            _ilerleme.Properties.Maximum = 1000;   // binde bir hassasiyet: çubuk akıcı ilerlesin
+            _ilerleme.Properties.Maximum = 100;    // listeyle aynı: TrainingJob.YuzdeYuvarla ile tam sayı yüzde
             _ilerleme.Properties.ShowTitle = true;
             _ilerleme.Properties.PercentView = true;
             var ilerlemeOgesi = _yerlesim.AddItem("İlerleme", _ilerleme);
@@ -152,6 +152,12 @@ namespace ModelEgitimAsistani.Views
             _grafik.Series.Add(_seri);
             _grafik.Legend.Visibility = DefaultBoolean.False;
             _grafik.EmptyChartText.Text = "Eğitim başlayınca loss eğrisi burada çizilir.";
+
+            // Fare grafiğin üzerindeyken DevExpress varsayılan olarak etiketsiz renkli bir dikey çizgi (crosshair) çizer.
+            // Yerine: noktanın üzerine gelince açıklamalı ipucu ("Epoch 1,25 · loss 1,234").
+            _grafik.CrosshairEnabled = DefaultBoolean.False;
+            _grafik.ToolTipEnabled = DefaultBoolean.True;
+            _seri.ToolTipPointPattern = "Epoch {A:0.00} · loss {V:0.000}";
 
             // Diyagram, seri eklendikten sonra oluşur.
             if (_grafik.Diagram is XYDiagram d)
@@ -218,7 +224,7 @@ namespace ModelEgitimAsistani.Views
             KartGuncelle(_kartEpoch, $"{Math.Max(1, (int)Math.Ceiling(adim.Epoch))} / {epochSayisi}", "epoch", 4);
             KartGuncelle(_kartAdim, $"{adim.Adim} / {adim.ToplamAdim}", "optimizasyon adımı", 4);
             KartGuncelle(_kartKayip, $"{adim.Kayip:0.000}", "eğitim kaybı (loss)", 4);
-            _ilerleme.Position = (int)Math.Round(adim.Yuzde * 10);
+            _ilerleme.Position = TrainingJob.YuzdeYuvarla(adim.Yuzde);
         }
 
         /// <summary>Durum değişince işin güncel halini veritabanından okuyup ekranı baştan kurar.</summary>
@@ -278,7 +284,7 @@ namespace ModelEgitimAsistani.Views
             KartGuncelle(_kartAdim, plan is null ? "–"
                 : $"{(int)Math.Round(plan.ToplamAdim * _is.IlerlemeYuzdesi / 100)} / {plan.ToplamAdim}", "optimizasyon adımı", 4);
             KartGuncelle(_kartKayip, _is.SonKayip is double k ? $"{k:0.000}" : "–", "eğitim kaybı (loss)", 4);
-            _ilerleme.Position = (int)Math.Round(_is.IlerlemeYuzdesi * 10);
+            _ilerleme.Position = _is.IlerlemeYuzdesiTam;
             SureyiGoster();
 
             _baslat.Enabled = _is.Durum == EgitimDurumu.Bekliyor && _is.Mod == EgitimModu.Simulasyon;
@@ -290,6 +296,9 @@ namespace ModelEgitimAsistani.Views
                 EgitimDurumu.Bekliyor when _is.Mod != EgitimModu.Simulasyon =>
                     Renkli(TemaRenkleri.Gri, "Bu iş Google Colab'da eğitilmek üzere oluşturuldu; uygulamada simüle edilmez. " +
                                              "Simülasyon için Eğitim İşleri ekranında yöntemini \"Simülasyon\" yapın."),
+                EgitimDurumu.Bekliyor when _yonetici.DurdurulduMu(_is.Id) =>
+                    Renkli(TemaRenkleri.Turuncu, "<b>Eğitim durduruldu.</b> İlerleme sıfırlandı, yeniden başlatınca eğitim baştan başlar. " +
+                                                 "Başlatmak için \"Başlat\"a tıklayın."),
                 EgitimDurumu.Bekliyor =>
                     Renkli(TemaRenkleri.Gri, "Eğitimi başlatmak için \"Başlat\"a tıklayın. Simülasyon yaklaşık " +
                                              $"{(plan is null ? 30 : EgitimSimulatoru.ToplamSure(plan).TotalSeconds):0} sn sürer."),
@@ -347,7 +356,8 @@ namespace ModelEgitimAsistani.Views
         async Task DurdurAsync()
         {
             var cevap = XtraMessageBox.Show(this,
-                "Eğitim durdurulsun mu?\n\nLoRA eğitimi kaldığı yerden sürmez: iş \"Bekliyor\"a döner, yeniden başlatılınca baştan başlar.",
+                "Eğitim durdurulsun mu?\n\nİlerleme sıfırlanacak, yeniden başlatınca eğitim baştan başlar.\n" +
+                "(LoRA eğitimi kaldığı yerden sürdürülmez; iş \"Bekliyor\" durumuna döner.)",
                 "Eğitimi durdur", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (cevap != DialogResult.Yes) return;
 

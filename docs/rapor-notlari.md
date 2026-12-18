@@ -744,3 +744,12 @@ tam koşu 30,9 sn → Bitti, 60 nokta; bitmiş işi başlatma engeli; çalışı
 yarım kalan işi sıfırlama; çalışan eğitimi olan öneriyi/işi silme engeli. Gerçek geliştirme veritabanının kopyasında yeni
 sütun sorunsuz eklendi (veri korundu). %125 ölçekte eğitim ekranı (bekliyor / çalışıyor / pencere kapatılıp açılınca
 geçmişten çizim / bitti + overfitting notu / Colab / durduruldu), canlı liste (turuncu → yeşil), durdurma onayı.
+
+### 7b kontrol düzeltmeleri
+- **Durdur açıklaması:** onayda "İlerleme sıfırlanacak, yeniden başlatınca eğitim baştan başlar" yazıyor. `EgitimYoneticisi`
+  bu oturumda durdurulan işleri hatırlar (`DurdurulduMu`); eğitim ekranı, kapatılıp yeniden açılsa da turuncu açıklama gösterir.
+- **Grafikteki etiketsiz dikey çizgi:** DevExpress grafiğinin fare imleci (crosshair) idi. Kapatıldı; yerine noktanın üzerine
+  gelince açıklamalı ipucu ("Epoch 1,25 · loss 1,234") gösterilir.
+- **Liste ile ekranın farklı yüzde göstermesi:** iki neden vardı: (1) liste saniyede bir yenileniyordu, (2) iki ilerleme çubuğu
+  yüzdeyi farklı yuvarlıyordu. Liste artık her ilerleme olayında (kayıttan SONRA yayınlanır) hemen yenilenir; aynı anda gelen
+  olaylar birleştirilir. Yuvarlama tek yerde: `TrainingJob.IlerlemeYuzdesiTam` / `YuzdeYuvarla`. Test: 40 ölçümde 40'ı aynı.

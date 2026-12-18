@@ -35,6 +35,14 @@ namespace ModelEgitimAsistani.Domain
 
         /// <summary>0–100 arası ilerleme yüzdesi.</summary>
         public double IlerlemeYuzdesi { get; private set; }
+
+        /// <summary>
+        /// Ekranda gösterilen tam sayı yüzde. Liste ve eğitim ekranı AYNI yuvarlamayı kullanır (ikisi farklı değer göstermesin).
+        /// </summary>
+        [NotMapped] public int IlerlemeYuzdesiTam => YuzdeYuvarla(IlerlemeYuzdesi);
+
+        public static int YuzdeYuvarla(double yuzde) => (int)Math.Round(yuzde, MidpointRounding.AwayFromZero);
+
         public int MevcutEpoch { get; private set; }
 
         /// <summary>Son kaydedilen eğitim kaybı (loss).</summary>

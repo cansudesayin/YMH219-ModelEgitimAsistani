@@ -40,12 +40,18 @@ namespace ModelEgitimAsistani.Egitim
         /// <summary>Çalışan işler: iş Id → iptal kaynağı ("Durdur" bunu tetikler).</summary>
         readonly ConcurrentDictionary<int, CancellationTokenSource> _calisanlar = new();
 
+        /// <summary>Bu oturumda durdurulan işler: eğitim ekranı "durduruldu, ilerleme sıfırlandı" açıklamasını gösterir.</summary>
+        readonly ConcurrentDictionary<int, byte> _durdurulanlar = new();
+
         public event EventHandler<EgitimIlerlemesiEventArgs>? Ilerledi;
         public event EventHandler<EgitimDurumuEventArgs>? DurumDegisti;
 
         public bool CalisiyorMu(int isId) => _calisanlar.ContainsKey(isId);
         public bool HerhangiBiriCalisiyor => !_calisanlar.IsEmpty;
         public int CalisanSayisi => _calisanlar.Count;
+
+        /// <summary>İş bu oturumda durduruldu mu (ve o zamandan beri yeniden başlatılmadı mı)?</summary>
+        public bool DurdurulduMu(int isId) => _durdurulanlar.ContainsKey(isId);
 
         /// <summary>
         /// Simülasyonu başlatır ve HEMEN döner (eğitim arka planda sürer). İş "Bekliyor" değilse, simülasyon işi değilse
@@ -71,6 +77,7 @@ namespace ModelEgitimAsistani.Egitim
                 iptal.Dispose();
                 return;   // aynı anda iki kez tıklanmış; ilk başlatma sürüyor
             }
+            _durdurulanlar.TryRemove(isId, out _);
             Bildir(isId, EgitimOlayi.Basladi);
             _ = Task.Run(() => CalistirAsync(isId, plan, iptal.Token));
         }
@@ -143,7 +150,12 @@ namespace ModelEgitimAsistani.Egitim
             catch (Exception ex) { Debug.WriteLine(ex); }
         }
 
-        void Bildir(int isId, EgitimOlayi olay, string? mesaj = null) =>
+        void Bildir(int isId, EgitimOlayi olay, string? mesaj = null)
+        {
+            if (olay is EgitimOlayi.Durduruldu or EgitimOlayi.Hata)
+                _durdurulanlar[isId] = 0;
+
             DurumDegisti?.Invoke(this, new EgitimDurumuEventArgs(isId, olay, mesaj));
+        }
     }
 }

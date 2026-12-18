@@ -19,10 +19,10 @@ namespace ModelEgitimAsistani.Views
         List<Oneri> _oneriAdaylari = [];
 
         /// <summary>
-        /// Canlı liste: yönetici bir olay yayınlayınca "değişti" işaretlenir; zamanlayıcı en fazla saniyede bir listeyi
-        /// sessizce yeniler (her nokta için veritabanına gitmemek ve titremeyi önlemek için).
+        /// Canlı liste: yönetici her olayda (ilerleme kaydedildikten SONRA yayınlanır) listeyi hemen sessizce yeniler; böylece
+        /// liste eğitim ekranıyla aynı değeri gösterir. Yenileme sürerken gelen olaylar birleştirilir: yenileme bitince
+        /// bir kez daha yenilenir (aynı anda iki sorgu çalışmaz, olay kaçmaz).
         /// </summary>
-        readonly System.Windows.Forms.Timer _canliYenileme = new() { Interval = 1000 };
         volatile bool _degisti;
         bool _yenileniyor;
 
@@ -33,27 +33,35 @@ namespace ModelEgitimAsistani.Views
             Liste.EkDugmeEkle("Eğitim Ekranı", "svgimages/spreadsheet/createlinechart.svg",
                 async (_, _) => await EgitimEkraniniAcAsync(SeciliKayit?.Id), genislik: 150, secimGerekir: true);
 
-            // Olaylar arka plan iş parçacığından gelir; burada yalnızca bayrak kaldırılır (arayüze dokunulmaz).
             yonetici.Ilerledi += YoneticiOlayi;
             yonetici.DurumDegisti += YoneticiOlayi;
-            _canliYenileme.Tick += async (_, _) => await CanliYenileAsync();
-            _canliYenileme.Start();
+            VisibleChanged += async (_, _) => { if (Visible) await CanliYenileAsync(); };   // gizliyken kaçan değişiklikler
         }
 
-        void YoneticiOlayi(object? sender, EventArgs e) => _degisti = true;
+        /// <summary>Olay ARKA PLAN iş parçacığından gelir: bayrağı kaldır, yenilemeyi arayüz iş parçacığına aktar.</summary>
+        void YoneticiOlayi(object? sender, EventArgs e)
+        {
+            _degisti = true;
+            if (IsHandleCreated && !IsDisposed)
+                BeginInvoke(async () => await CanliYenileAsync());
+        }
 
         async Task CanliYenileAsync()
         {
-            if (!_degisti || _yenileniyor || !Visible) return;
-            _degisti = false;
+            if (_yenileniyor || !Visible || IsDisposed) return;   // sürmekte olan yenileme bayrağı görüp yeniden döner
             _yenileniyor = true;
             try
             {
-                // Sessiz yenileme: "Yükleniyor" göstergesi ve düğme kilitleme yok; seçim ve kaydırma konumu korunur.
-                var veri = await servis.ListeleAsync();
-                var ust = Liste.Gorunum.TopRowIndex;
-                Liste.VeriKaynagiAta(veri, SeciliKayit?.Id);
-                Liste.Gorunum.TopRowIndex = ust;
+                while (_degisti && !IsDisposed)
+                {
+                    _degisti = false;
+                    // Sessiz yenileme: "Yükleniyor" göstergesi ve düğme kilitleme yok; seçim ve kaydırma konumu korunur.
+                    var veri = await servis.ListeleAsync();
+                    if (IsDisposed) return;
+                    var ust = Liste.Gorunum.TopRowIndex;
+                    Liste.VeriKaynagiAta(veri, SeciliKayit?.Id);
+                    Liste.Gorunum.TopRowIndex = ust;
+                }
             }
             catch (Exception ex) when (ex is VeriErisimException or IsKuraliException)
             {
@@ -71,7 +79,6 @@ namespace ModelEgitimAsistani.Views
             {
                 yonetici.Ilerledi -= YoneticiOlayi;
                 yonetici.DurumDegisti -= YoneticiOlayi;
-                _canliYenileme.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -121,7 +128,7 @@ namespace ModelEgitimAsistani.Views
             Liste.Gorunum.RozetKolonuYap<TrainingJob>(durum, j => TemaRenkleri.EgitimDurumuRozeti(j.Durum));
 
             // İlerleme: hücrede yüzde yazılı bir çubuk (ekran yalnızca gösterir, değeri durum makinesi değiştirir).
-            var ilerleme = Liste.KolonEkle("IlerlemeYuzdesi", "İlerleme", 110, sayisal: true);
+            var ilerleme = Liste.KolonEkle("IlerlemeYuzdesiTam", "İlerleme", 110, sayisal: true);
             var cubuk = new RepositoryItemProgressBar { Minimum = 0, Maximum = 100, ShowTitle = true, PercentView = true };
             Liste.Tablo.RepositoryItems.Add(cubuk);
             ilerleme.ColumnEdit = cubuk;
