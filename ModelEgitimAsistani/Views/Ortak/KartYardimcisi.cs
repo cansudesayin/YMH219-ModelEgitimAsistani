@@ -35,14 +35,21 @@ namespace ModelEgitimAsistani.Views.Ortak
                 AllowHtmlString = true,
                 AutoSizeMode = LabelAutoSizeMode.None,
                 BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.Simple,
-                Text = $"<size=+{buyutme}><b><color={RenkHtml(TemaRenkleri.Vurgu)}>{Html(deger)}</color></b></size><br>" +
-                       $"<color={GriHtml}>{Html(aciklama)}</color>",
+                Text = KartMetni(deger, aciklama, buyutme),
             };
             kart.Appearance.TextOptions.HAlignment = HorzAlignment.Center;
             kart.Appearance.TextOptions.VAlignment = VertAlignment.Center;
             kart.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
             return kart;
         }
+
+        /// <summary>Kartın değerini canlı değiştirir (ör. eğitim ekranında epoch ve loss).</summary>
+        public static void KartGuncelle(LabelControl kart, string deger, string aciklama, int buyutme = 6) =>
+            kart.Text = KartMetni(deger, aciklama, buyutme);
+
+        static string KartMetni(string deger, string aciklama, int buyutme) =>
+            $"<size=+{buyutme}><b><color={RenkHtml(TemaRenkleri.Vurgu)}>{Html(deger)}</color></b></size><br>" +
+            $"<color={GriHtml}>{Html(aciklama)}</color>";
 
         /// <summary>
         /// Kartları eşit genişlikte, aralarında <paramref name="bosluk"/> (mantıksal piksel) bırakarak ızgaraya dizer.
@@ -77,6 +84,13 @@ namespace ModelEgitimAsistani.Views.Ortak
         }
 
         /// <summary>Yerleşim öğesinin yüksekliğini sabitler (genişlik pencereyle birlikte değişir).</summary>
+        /// <summary>Öğenin başlığını gizler (DevExpress boş başlıkta bazı kontrollerin yanına "Item" yazabiliyor).</summary>
+        public static LayoutControlItem Basliksiz(this LayoutControlItem oge)
+        {
+            oge.TextVisible = false;
+            return oge;
+        }
+
         public static LayoutControlItem SabitYukseklik(this LayoutControlItem oge, int yukseklik)
         {
             oge.SizeConstraintsType = SizeConstraintsType.Custom;

@@ -7,6 +7,8 @@ using Microsoft.Extensions.Hosting;
 using ModelEgitimAsistani.Data;
 using ModelEgitimAsistani.Infrastructure;
 using ModelEgitimAsistani.OneriMotoru.Ollama;
+using ModelEgitimAsistani.Repositories;
+using ModelEgitimAsistani.Services;
 using ModelEgitimAsistani.Services.Kimlik;
 using ModelEgitimAsistani.Views;
 using ModelEgitimAsistani.Views.Ortak;
@@ -84,7 +86,17 @@ namespace ModelEgitimAsistani
             try
             {
                 services.GetRequiredService<VeritabaniBaslatici>().Baslat();
+
+                // Önceki oturumda eğitim sürerken uygulama kapandıysa o işler "Çalışıyor"da kalmıştır: "Bekliyor"a döndür.
+                // (Henüz mesaj döngüsü yok; senkron beklemek burada güvenli.)
+                services.GetRequiredService<EgitimServisi>().YarimKalanlariSifirlaAsync().GetAwaiter().GetResult();
                 return true;
+            }
+            catch (VeriErisimException ex)
+            {
+                XtraMessageBox.Show($"Veritabanı hazırlanamadı. Uygulama kapatılacak.\n\nAyrıntı: {ex.Message}",
+                    "Veritabanı Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
             }
             catch (Exception ex) when (ex is SqliteException or DbUpdateException or IOException or UnauthorizedAccessException)
             {

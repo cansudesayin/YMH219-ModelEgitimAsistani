@@ -122,6 +122,12 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
   WinForms senkronizasyon bağlamı olmadığından devam başka iş parçacığına düşer (DevExpress yerelleştirmesi iş parçacığına bağlıdır, "OK" görünür).
 - **Yeni kayıt engeli:** `CrudView<T>.YeniKayitEngeli` null değilse form açılmaz, uyarı gösterilir (ör. proje yokken veri seti).
 - **Menü yetkisi:** `MenuOgesi.YalnizcaYonetici = true` olan öğeler yönetici olmayanlara hiç gösterilmez.
+- **Eğitim simülasyonu:** `Egitim/` klasörü. `EgitimSimulatoru` saf/deterministik (tohum = iş Id), `EgitimPlani` girdisi;
+  `EgitimYoneticisi` (singleton) arka planda çalıştırır, `Ilerledi`/`DurumDegisti` olayları ARKA PLAN iş parçacığından gelir
+  (abone `BeginInvoke` + kapanırken abonelikten çık). Durum geçişleri her zaman `EgitimServisi` → `TrainingJob` üzerinden.
+  Loss geçmişi `TrainingJob.KayipGecmisi` ("epoch;loss|..."). Açılışta `YarimKalanlariSifirlaAsync`.
+- **LayoutControl başlığı:** DevExpress bazı kontrollerde (ilerleme çubuğu, grafik, onay kutusu) başlığı kendiliğinden gizler,
+  boş başlıkta "Item" yazabilir → `TextVisible`'ı açıkça ver (`Basliksiz()`).
 - **Katmanlar:** ekran → servis (iş kuralları, ör. `KullaniciServisi`) → repository → veritabanı. İş kuralı ihlali `IsKuraliException`.
 
 ## Geliştirme planı (her adım ayrı commit)
@@ -131,7 +137,7 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 4. CRUD ekranları + giriş ekranı: 4a giriş ✅, 4b ortak altyapı ✅, 4c Kullanıcılar ✅, 4d Model Kataloğu ✅, 4e Projeler ✅
 5. Veri setleri + DatasetAnalyzer hiyerarşisi + AnalyzerFactory: 5a Veri Setleri ekranı + `ornek-veriler/` ✅, 5b analizciler ✅
 6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama bağlantısı (WSL2, `qwen2.5:3b`): 6a kural tabanlı + Öneriler ekranı ✅, 6b LlmRecommender + Ollama ✅
-7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma: 7a Eğitim İşleri ekranı + durum makinesi ✅, 7b simülatör + canlı eğitim ekranı (ilerleme, loss grafiği), 7c Colab dışa aktarma (JSON/YAML + notebook)
+7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma: 7a Eğitim İşleri ekranı + durum makinesi ✅, 7b simülatör + canlı eğitim ekranı (ilerleme, loss grafiği) ✅, 7c Colab dışa aktarma (JSON/YAML + notebook)
 8. Ana sayfa ve raporlar
 9. Birim testleri (xUnit)
 10. UML, README, son düzenlemeler

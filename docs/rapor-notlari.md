@@ -689,3 +689,58 @@ Bekliyor ──Baslat()──▶ Çalışıyor ──Tamamla()──▶ Bitti
 ### Denenenler
 Durum makinesinin 16 geçişi (geçerli/geçersiz), servis yetkileri (başka kullanıcının işini ekleme/düzenleme/başlatma/silme),
 çalışan işi silme ve mod değiştirme engeli, CASCADE; %125 ölçekte liste, yeni/düzenle formu, zorunlu alan uyarısı, boş liste.
+
+## Adım 7b: Eğitim simülatörü ve canlı eğitim ekranı
+
+### Eklenen / değişen sınıflar
+| Sınıf | Görevi | OOP kavramı |
+|---|---|---|
+| `KayipNoktasi` (yeni, `Domain/`) | Grafikteki bir nokta (epoch, loss); geçmişi metne yazma / metinden okuma | **Değer nesnesi** (`readonly record struct`): değiştirilemez, eşitlik değerle |
+| `TrainingJob` (değişti) | `KayipGecmisi` (loss geçmişi, `private set`), kesirli epoch'lu `IlerlemeKaydet`; `Baslat`/`Durdur` geçmişi sıfırlar | **Kapsülleme**: geçmiş yalnızca `IlerlemeKaydet` ile büyür, dışarıya salt okunur liste verilir |
+| `EgitimPlani` (yeni, `Egitim/`) | İş + öneri + veri seti + modelden simülasyon girdisi; epoch başına adım hesabı | `record` (değiştirilemez veri), **fabrika metodu** `Olustur` |
+| `EgitimSimulatoru` (yeni) | Loss eğrisini üretir: `taban + (başlangıç − taban)·e^(−k·epoch)` + azalan gürültü | **Saf (pure) statik sınıf**: veritabanı/zaman/arayüz bilmez, aynı girdi → aynı çıktı (birim testine uygun) |
+| `EgitimYoneticisi` (yeni, singleton) | Eğitimleri arka planda (`Task.Run`) çalıştırır, `CancellationToken` ile durdurur; `Ilerledi` ve `DurumDegisti` olayları | **Observer (gözlemci) deseni** (C# `event`), **tek sorumluluk**: zamanlama/iptal burada, kurallar serviste |
+| `EgitimServisi` (değişti) | `IlerlemeKaydetAsync(double epoch…)`, `YarimKalanlariSifirlaAsync` (açılışta) | Katmanlı mimari |
+| `OneriServisi` (değişti) | Çalışan eğitimi olan öneri silinemez | İş kuralı katmanda |
+| `EgitimEkraniFormu` (yeni) | Kartlar, ilerleme çubuğu, `ChartControl` loss grafiği, Başlat/Durdur; iş başına tek pencere | Observer'ın **abonesi**; `BeginInvoke` ile iş parçacığı geçişi |
+| `EgitimIsleriView` (değişti) | "Eğitim Ekranı" düğmesi, canlı liste (olay → bayrak → saniyede bir sessiz yenileme) | Kalıtım (Template Method kancası `YeniKayitEklendiAsync`) |
+| `AccordionShellForm` (değişti) | Kapanırken / çıkışta çalışan eğitim varsa onay, sonra hepsini durdurma | — |
+
+### Simülasyon modeli (neden böyle?)
+- **Başlangıç loss'u** ~2,3–2,5 (Türkçe metinde +0,5: Qwen'in eğitim verisinde Türkçe az).
+- **Taban (ulaşılan en düşük) loss:** `0,45 + 0,4/√(parametre milyar)` → büyük model daha düşüğe iner. 200'den az örnekte ×0,85
+  (az veride model ezberler; ekranda overfitting uyarısı çıkar), QLoRA'da ×1,03 (4-bit hafif kalite kaybı).
+- **Düşüş hızı:** öğrenme oranıyla artar (`k = 1,3·√(lr / 2e-4)`).
+- **Gürültü:** Box–Muller ile normal dağılım, başta büyük sonra küçük. Rastgele üreteç **iş Id'siyle** başlatılır →
+  aynı iş her zaman aynı eğriyi verir (tekrarlanabilir demo ve test).
+- Adım sayısı gerçek hesapla: `epoch × ⌈örnek / (batch × gradyan birikimi)⌉`. Süre demo için 15–40 sn'ye sıkıştırılır;
+  ekranda "simülasyon" olduğu açıkça yazar.
+
+### İş parçacıkları (thread) ve olaylar
+```
+[Başlat] → EgitimYoneticisi.BaslatAsync → servis.BaslatAsync (Bekliyor→Çalışıyor) → Task.Run(döngü)
+döngü: her nokta: Task.Delay(iptal) → servis.IlerlemeKaydetAsync → Ilerledi olayı
+son:   servis.TamamlaAsync (→Bitti) → DurumDegisti(Bitti)
+iptal: OperationCanceledException → servis.DurdurAsync (→Bekliyor) → DurumDegisti(Durduruldu)
+hata:  durdurmayı dene → DurumDegisti(Hata, Türkçe mesaj)
+```
+- Olaylar **arka plan** iş parçacığından gelir; WinForms kontrolüne yalnızca kendi iş parçacığından dokunulabilir. Ekran
+  `BeginInvoke` ile arayüz iş parçacığına geçer. Liste ise olayda yalnızca bir bayrak (`volatile bool`) kaldırır; bir
+  `Timer` saniyede bir listeyi sessizce yeniler (her noktada veritabanına gitmemek, titremeyi önlemek için).
+- Formlar kapanırken olay aboneliğinden çıkar; yoksa singleton yönetici kapanmış formu bellekte tutar ve ona olay gönderir.
+
+### Karşılaşılan zorluklar
+- Uygulama eğitim sürerken kapanırsa iş veritabanında "Çalışıyor" kalır ama onu çalıştıran yoktur → açılışta
+  `YarimKalanlariSifirlaAsync` bu işleri "Bekliyor"a döndürür; kapatırken de kullanıcıya sorulur.
+- "Çıkış Yap" önce oturumu kapatıyordu; durdurma yetki denetiminden geçtiği için eğitimler **oturum kapanmadan önce** durdurulur.
+- DevExpress, ilerleme çubuğu ve grafik öğelerinin başlığını kendiliğinden gizliyor, boş başlıkta "Item" yazıyordu →
+  `TextVisible` açıkça verildi (`Basliksiz()` yardımcısı).
+- İlk gürültü ayarında eğri ikinci noktada yukarı sıçrıyordu → gürültü %1–2'ye indirildi.
+
+### Denenenler
+Simülatör: 4 farklı plan (0,5B–14B, QLoRA, 1–5 epoch), aynı tohum → aynı eğri, loss başlangıçtan sona düşüyor, son nokta %100.
+Yönetici: Colab işi / başka kullanıcının işi / ikinci kez başlatma engelleri; durdurma (ilerleme ve geçmiş sıfırlanıyor);
+tam koşu 30,9 sn → Bitti, 60 nokta; bitmiş işi başlatma engeli; çalışırken iş silinirse Hata olayı ve Türkçe mesaj;
+yarım kalan işi sıfırlama; çalışan eğitimi olan öneriyi/işi silme engeli. Gerçek geliştirme veritabanının kopyasında yeni
+sütun sorunsuz eklendi (veri korundu). %125 ölçekte eğitim ekranı (bekliyor / çalışıyor / pencere kapatılıp açılınca
+geçmişten çizim / bitti + overfitting notu / Colab / durduruldu), canlı liste (turuncu → yeşil), durdurma onayı.

@@ -63,6 +63,7 @@ namespace ModelEgitimAsistani.Infrastructure
             services.AddTransient<OnerilerView>();
 
             services.AddSingleton<EgitimServisi>();
+            services.AddSingleton<Egitim.EgitimYoneticisi>();   // tek örnek: arka planda süren eğitimler her ekrandan görünsün
             services.AddTransient<EgitimIsleriView>();
             return services;
         }

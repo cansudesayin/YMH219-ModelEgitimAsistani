@@ -39,6 +39,45 @@ namespace ModelEgitimAsistani
             MenuyuOlustur();
             OturumGrubunuHazirla();
             YapayZekaGrubunuHazirla();
+            FormClosing += KapanirkenEgitimleriDurdur;
+        }
+
+        bool _egitimlerDurduruldu;
+
+        /// <summary>
+        /// Pencere kapanırken (X ya da Çıkış Yap) arka planda süren simülasyon varsa kullanıcıya sorulur; onaylarsa
+        /// eğitimler durdurulur ("Bekliyor"a döner), sonra pencere kapanır.
+        /// </summary>
+        async void KapanirkenEgitimleriDurdur(object? sender, FormClosingEventArgs e)
+        {
+            if (_egitimlerDurduruldu || !Services.GetRequiredService<Egitim.EgitimYoneticisi>().HerhangiBiriCalisiyor)
+                return;
+
+            e.Cancel = true;   // önce sor; await'ten sonra kapanmayı kendimiz yeniden başlatırız
+            if (await CalisanEgitimleriDurdurAsync())
+                Close();
+        }
+
+        /// <summary>
+        /// Çalışan eğitim yoksa hemen true. Varsa kullanıcıya sorar; onaylarsa hepsini durdurup true, vazgeçerse false döner.
+        /// (Durdurma, oturum hâlâ açıkken yapılmalı: durum geçişi yetki denetiminden geçer.)
+        /// </summary>
+        async Task<bool> CalisanEgitimleriDurdurAsync()
+        {
+            var yonetici = Services.GetRequiredService<Egitim.EgitimYoneticisi>();
+            if (_egitimlerDurduruldu || !yonetici.HerhangiBiriCalisiyor)
+                return true;
+
+            var cevap = XtraMessageBox.Show(this,
+                $"{yonetici.CalisanSayisi} eğitim simülasyonu çalışıyor. Devam ederseniz durdurulur ve baştan başlatmanız gerekir.\n\n" +
+                "Yine de devam edilsin mi?",
+                "Çalışan eğitim var", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (cevap != DialogResult.Yes)
+                return false;
+
+            await yonetici.HepsiniDurdurAsync();
+            _egitimlerDurduruldu = true;
+            return true;
         }
 
         public IServiceProvider Services { get; private set; } = null!;
@@ -204,11 +243,12 @@ namespace ModelEgitimAsistani
         }
 
         /// <summary>Oturumu kapatır ve pencereyi kapatır; Program.cs bunu görüp giriş ekranını yeniden açar.</summary>
-        void OnCikisYapClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e)
+        async void OnCikisYapClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e)
         {
             var cevap = XtraMessageBox.Show(this, "Oturumu kapatmak istiyor musunuz?", "Çıkış",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (cevap != DialogResult.Yes) return;
+            if (!await CalisanEgitimleriDurdurAsync()) return;   // oturum kapanmadan ÖNCE (yetki için)
 
             Services.GetRequiredService<OturumBilgisi>().OturumKapat();
             Close();

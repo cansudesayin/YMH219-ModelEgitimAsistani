@@ -50,6 +50,8 @@ namespace ModelEgitimAsistani.Data
             // 6b: yapay zekâ önerisinde kullanılan model ve yanıt süresi
             SutunYoksaEkle(db, "Oneriler", "YapayZekaModeli", "TEXT NULL");
             SutunYoksaEkle(db, "Oneriler", "YanitSuresiMs", "INTEGER NULL");
+            // 7b: eğitim işinin loss geçmişi (grafik)
+            SutunYoksaEkle(db, "EgitimIsleri", "KayipGecmisi", "TEXT NULL");
         }
 
         static void SutunYoksaEkle(AppDbContext db, string tablo, string sutun, string tanim)

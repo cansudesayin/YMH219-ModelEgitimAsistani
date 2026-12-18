@@ -61,23 +61,42 @@ namespace ModelEgitimAsistani.Domain
             Mod = mod;
         }
 
+        /// <summary>
+        /// Loss geçmişi (grafik için): "epoch;loss" çiftleri, ör. "0.08;2.71|0.17;2.55|...". Tek metin sütununda saklanır
+        /// (ayrı tablo gerekmez; geçmiş yalnızca bu işe aittir ve hep birlikte okunur). Dışarıdan atanamaz.
+        /// </summary>
+        public string? KayipGecmisi { get; private set; }
+
+        /// <summary>Loss geçmişi nokta listesi olarak (salt okunur). Grafik bunu çizer.</summary>
+        [NotMapped]
+        public IReadOnlyList<KayipNoktasi> KayipNoktalari => KayipNoktasi.Coz(KayipGecmisi);
+
         public void Baslat()
         {
             DurumOlmali(EgitimDurumu.Bekliyor, "başlatılabilir");
             Durum = EgitimDurumu.Calisiyor;
             BaslangicTarihi = DateTime.Now;
+            BitisTarihi = null;
             IlerlemeYuzdesi = 0;
             MevcutEpoch = 0;
+            SonKayip = null;
+            KayipGecmisi = null;
         }
 
-        public void IlerlemeKaydet(int epoch, double yuzde, double kayip)
+        /// <param name="epoch">Kesirli epoch ilerlemesi (ör. 1.5 = ikinci epoch'un yarısı).</param>
+        /// <param name="yuzde">Toplam ilerleme (0–100); geri gidemez.</param>
+        /// <param name="kayip">O anki eğitim kaybı (loss).</param>
+        public void IlerlemeKaydet(double epoch, double yuzde, double kayip)
         {
             DurumOlmali(EgitimDurumu.Calisiyor, "ilerleme kaydedebilir");
             if (yuzde < IlerlemeYuzdesi)
                 throw new DurumGecisiException("İlerleme yüzdesi geri gidemez.");
-            MevcutEpoch = Math.Max(0, epoch);
+            if (double.IsNaN(kayip) || kayip < 0)
+                throw new DogrulamaException("Loss negatif olamaz.");
+            MevcutEpoch = Math.Max(0, (int)Math.Ceiling(epoch));
             IlerlemeYuzdesi = Math.Min(100, yuzde);
             SonKayip = kayip;
+            KayipGecmisi = KayipNoktasi.Ekle(KayipGecmisi, new KayipNoktasi(epoch, kayip));
         }
 
         /// <summary>
@@ -92,6 +111,7 @@ namespace ModelEgitimAsistani.Domain
             MevcutEpoch = 0;
             SonKayip = null;
             BaslangicTarihi = null;
+            KayipGecmisi = null;
         }
 
         public void Tamamla()

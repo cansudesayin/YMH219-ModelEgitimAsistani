@@ -106,7 +106,11 @@ namespace ModelEgitimAsistani.Services
         public async Task<string?> SilmeEngeliniBulAsync(int id)
         {
             var mevcut = await MevcutuGetirAsync(id);
-            return YetkiliMi(mevcut) ? null : "Bu öneri size ait bir projede olmadığı için silemezsiniz.";
+            if (!YetkiliMi(mevcut))
+                return "Bu öneri size ait bir projede olmadığı için silemezsiniz.";
+            if (mevcut.EgitimIsleri.FirstOrDefault(e => e.Durum == EgitimDurumu.Calisiyor) is { } calisan)
+                return $"Bu öneriye bağlı \"{calisan.Ad}\" eğitimi şu an çalışıyor. Önce Eğitim İşleri ekranından eğitimi durdurun.";
+            return null;
         }
 
         public async Task SilAsync(int id)

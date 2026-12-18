@@ -139,6 +139,19 @@ Durum geçişleri kontrollüdür: `Bekliyor → Çalışıyor → Bitti`; çalı
 Kural dışı geçiş (ör. bitmiş işi yeniden başlatmak) Türkçe hata verir. Yöntem yalnızca iş başlamadan önce değişir;
 çalışan iş silinemez.
 
+#### Eğitim ekranı (simülasyon)
+
+Listede bir iş seçip **Eğitim Ekranı** düğmesine tıklayın (yeni bir simülasyon işi kaydedilince ekran kendiliğinden açılır)
+ve **Başlat**'a basın. Ekranda canlı ilerleme çubuğu, epoch / adım / loss / süre kartları ve **epoch'a göre düşen loss grafiği**
+vardır. Simülasyon 15–40 sn sürer (epoch sayısına göre).
+
+- **Gerçek GPU eğitimi yapılmaz.** Loss eğrisi, önerideki ayarlardan (model büyüklüğü, öğrenme oranı, epoch, QLoRA) ve veri
+  setinden (örnek sayısı, dil) gerçeğe benzer biçimde üretilir; aynı iş her seferinde aynı eğriyi verir.
+- Pencereyi kapatsanız da eğitim arka planda sürer; liste canlı güncellenir. Birden çok eğitim aynı anda çalışabilir.
+- **Durdur** işi `Bekliyor`a döndürür (LoRA eğitimi kaldığı yerden sürmez). Eğitim sürerken uygulama kapatılırsa onay sorulur;
+  uygulama beklenmedik biçimde kapanırsa yarım kalan işler bir sonraki açılışta `Bekliyor`a döner.
+- Colab'a aktarım için oluşturulan işler uygulamada simüle edilmez.
+
 ## Proje yapısı ve OOP tasarımı
 
 Ayrıntılı geliştirme notları için: [docs/rapor-notlari.md](docs/rapor-notlari.md)
@@ -147,5 +160,6 @@ Ayrıntılı geliştirme notları için: [docs/rapor-notlari.md](docs/rapor-notl
 - `IModelRecommender` (arayüz) → `RuleBasedRecommender`, `LlmRecommender`: Strategy deseni
 - `AnalyzerFactory`: Factory deseni
 - `QwenModel`, `TrainingJob`: kapsülleme ve durum takibi
+- `EgitimYoneticisi`: Observer (olay) deseni ile arka planda süren eğitimlerin ekranlara bildirilmesi
 
 *Bu README proje ilerledikçe güncellenmektedir.*

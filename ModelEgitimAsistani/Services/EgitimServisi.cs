@@ -56,7 +56,7 @@ namespace ModelEgitimAsistani.Services
             });
         }
 
-        // ------------------------------------------------------------ durum geçişleri (7b'de simülatör kullanır)
+        // ------------------------------------------------------------ durum geçişleri (Egitim/EgitimYoneticisi kullanır)
 
         public async Task BaslatAsync(int id)
         {
@@ -64,8 +64,22 @@ namespace ModelEgitimAsistani.Services
             await isler.GuncelleAsync(id, e => e.Baslat());
         }
 
-        public async Task IlerlemeKaydetAsync(int id, int epoch, double yuzde, double kayip) =>
+        /// <summary>Simülasyonun bir noktasını kaydeder (yetki başlatırken denetlendi; bu çağrı saniyede birkaç kez gelir).</summary>
+        public async Task IlerlemeKaydetAsync(int id, double epoch, double yuzde, double kayip) =>
             await isler.GuncelleAsync(id, e => e.IlerlemeKaydet(epoch, yuzde, kayip));
+
+        /// <summary>
+        /// Uygulama açılışında çağrılır: önceki oturumda eğitim sürerken uygulama kapandıysa iş veritabanında "Çalışıyor"
+        /// kalmıştır ama onu çalıştıran kimse yoktur. Bu işler "Bekliyor"a döndürülür (yeniden başlatılabilsinler).
+        /// Oturumdan bağımsız bir sistem işidir; etkilenen iş sayısını döndürür.
+        /// </summary>
+        public async Task<int> YarimKalanlariSifirlaAsync()
+        {
+            var yarim = await isler.ListeleAsync(e => e.Durum == EgitimDurumu.Calisiyor);
+            foreach (var e in yarim)
+                await isler.GuncelleAsync(e.Id, x => x.Durdur());
+            return yarim.Count;
+        }
 
         public async Task DurdurAsync(int id)
         {
