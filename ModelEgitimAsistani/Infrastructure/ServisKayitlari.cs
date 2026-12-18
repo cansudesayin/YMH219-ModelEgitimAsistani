@@ -65,6 +65,14 @@ namespace ModelEgitimAsistani.Infrastructure
             services.AddSingleton<EgitimServisi>();
             services.AddSingleton<Egitim.EgitimYoneticisi>();   // tek örnek: arka planda süren eğitimler her ekrandan görünsün
             services.AddTransient<EgitimIsleriView>();
+
+            // Colab dışa aktarımı: aynı taban sınıfa birden çok kayıt → servis IEnumerable<DisaAktarici> olarak HEPSİNİ alır.
+            // Yeni biçim eklemek için buraya bir satır eklemek yeterli (servis değişmez).
+            services.AddSingleton<DisaAktarim.DisaAktarici, DisaAktarim.BeniokuDisaAktarici>();
+            services.AddSingleton<DisaAktarim.DisaAktarici, DisaAktarim.NotebookDisaAktarici>();
+            services.AddSingleton<DisaAktarim.DisaAktarici, DisaAktarim.JsonDisaAktarici>();
+            services.AddSingleton<DisaAktarim.DisaAktarici, DisaAktarim.YamlDisaAktarici>();
+            services.AddSingleton<ColabDisaAktarmaServisi>();
             return services;
         }
 

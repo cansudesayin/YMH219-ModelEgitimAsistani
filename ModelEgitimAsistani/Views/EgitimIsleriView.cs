@@ -1,4 +1,7 @@
 ﻿using DevExpress.XtraEditors.Repository;
+using System.Diagnostics;
+using DevExpress.XtraEditors;
+using ModelEgitimAsistani.DisaAktarim;
 using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Egitim;
 using ModelEgitimAsistani.Repositories;
@@ -16,6 +19,10 @@ namespace ModelEgitimAsistani.Views
     {
         readonly EgitimServisi servis;
         readonly EgitimYoneticisi yonetici;
+        readonly ColabDisaAktarmaServisi disaAktarma;
+
+        /// <summary>Son seçilen dışa aktarım klasörü (oturum boyunca hatırlanır).</summary>
+        static string? _sonKlasor;
         List<Oneri> _oneriAdaylari = [];
 
         /// <summary>
@@ -26,12 +33,16 @@ namespace ModelEgitimAsistani.Views
         volatile bool _degisti;
         bool _yenileniyor;
 
-        public EgitimIsleriView(EgitimServisi servis, EgitimYoneticisi yonetici, IRepository<TrainingJob> repository) : base(repository)
+        public EgitimIsleriView(EgitimServisi servis, EgitimYoneticisi yonetici, ColabDisaAktarmaServisi disaAktarma,
+                                IRepository<TrainingJob> repository) : base(repository)
         {
             this.servis = servis;
             this.yonetici = yonetici;
+            this.disaAktarma = disaAktarma;
             Liste.EkDugmeEkle("Eğitim Ekranı", "svgimages/spreadsheet/createlinechart.svg",
                 async (_, _) => await EgitimEkraniniAcAsync(SeciliKayit?.Id), genislik: 150, secimGerekir: true);
+            Liste.EkDugmeEkle("Colab'a Aktar", "svgimages/export/exportfile.svg",
+                async (_, _) => await ColabaAktarAsync(), genislik: 150, secimGerekir: true);
 
             yonetici.Ilerledi += YoneticiOlayi;
             yonetici.DurumDegisti += YoneticiOlayi;
@@ -81,6 +92,59 @@ namespace ModelEgitimAsistani.Views
                 yonetici.DurumDegisti -= YoneticiOlayi;
             }
             base.Dispose(disposing);
+        }
+
+        /// <summary>
+        /// Seçili işi Google Colab için dışa aktarır: klasör seçtirir, servis işe ait yeni bir klasöre notebook + JSON + YAML +
+        /// BENIOKU yazar ve veri setini kopyalar. Sonuçta dosyalar listelenir ve klasör açılabilir.
+        /// </summary>
+        async Task ColabaAktarAsync()
+        {
+            if (SeciliKayit is not { } is_) return;
+
+            using var dialog = new XtraFolderBrowserDialog
+            {
+                Title = "Colab dosyalarının oluşturulacağı klasörü seçin",
+                Description = "Seçtiğiniz klasörün içinde işe ait yeni bir klasör açılır.",
+                SelectedPath = _sonKlasor ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            };
+            if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+            _sonKlasor = dialog.SelectedPath;
+
+            DisaAktarimSonucu sonuc;
+            Liste.Mesgul(true);
+            try
+            {
+                sonuc = await disaAktarma.DisaAktarAsync(is_.Id, dialog.SelectedPath);
+            }
+            catch (Exception ex) when (ex is DisaAktarimException or IsKuraliException or DogrulamaException or VeriErisimException)
+            {
+                Hata("Colab'a aktarılamadı", ex.Message);
+                return;
+            }
+            finally
+            {
+                Liste.Mesgul(false);
+            }
+
+            var mesaj =
+                $"\"{is_.Ad}\" Google Colab için dışa aktarıldı.\n\n" +
+                $"Klasör:\n{sonuc.Klasor}\n\n" +
+                "Dosyalar:\n" + string.Join("\n", sonuc.Dosyalar.Select(d => "• " + d)) + "\n\n" +
+                "Sonraki adım: colab.research.google.com → Dosya → Not defteri yükle → colab_egitim.ipynb; " +
+                "ardından T4 GPU seçip tüm hücreleri çalıştırın (ayrıntılar BENIOKU.md'de).\n\n" +
+                "Klasör açılsın mı?";
+            if (XtraMessageBox.Show(FindForm(), mesaj, "Colab'a aktarıldı", MessageBoxButtons.YesNo, MessageBoxIcon.Information)
+                != DialogResult.Yes)
+                return;
+            try
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{sonuc.Klasor}\"") { UseShellExecute = true });
+            }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                Hata("Klasör açılamadı", $"{sonuc.Klasor}\n\n{ex.Message}");
+            }
         }
 
         /// <summary>Seçili işin eğitim ekranını (veritabanındaki güncel haliyle) açar.</summary>

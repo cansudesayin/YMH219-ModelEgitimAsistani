@@ -295,7 +295,8 @@ namespace ModelEgitimAsistani.Views
             {
                 EgitimDurumu.Bekliyor when _is.Mod != EgitimModu.Simulasyon =>
                     Renkli(TemaRenkleri.Gri, "Bu iş Google Colab'da eğitilmek üzere oluşturuldu; uygulamada simüle edilmez. " +
-                                             "Simülasyon için Eğitim İşleri ekranında yöntemini \"Simülasyon\" yapın."),
+                                             "Eğitim İşleri ekranındaki \"Colab'a Aktar\" düğmesiyle notebook ve ayar dosyalarını oluşturun." +
+                                             (_is.DisaAktarmaTarihi is DateTime t ? $" Son dışa aktarım: {t:g}." : "")),
                 EgitimDurumu.Bekliyor when _yonetici.DurdurulduMu(_is.Id) =>
                     Renkli(TemaRenkleri.Turuncu, "<b>Eğitim durduruldu.</b> İlerleme sıfırlandı, yeniden başlatınca eğitim baştan başlar. " +
                                                  "Başlatmak için \"Başlat\"a tıklayın."),

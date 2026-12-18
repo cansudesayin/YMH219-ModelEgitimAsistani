@@ -52,6 +52,7 @@ namespace ModelEgitimAsistani.Data
             SutunYoksaEkle(db, "Oneriler", "YanitSuresiMs", "INTEGER NULL");
             // 7b: eğitim işinin loss geçmişi (grafik)
             SutunYoksaEkle(db, "EgitimIsleri", "KayipGecmisi", "TEXT NULL");
+            SutunYoksaEkle(db, "EgitimIsleri", "DisaAktarmaTarihi", "TEXT NULL");
         }
 
         static void SutunYoksaEkle(AppDbContext db, string tablo, string sutun, string tanim)

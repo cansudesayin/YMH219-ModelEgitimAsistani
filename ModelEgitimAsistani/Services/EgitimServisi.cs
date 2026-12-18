@@ -122,7 +122,8 @@ namespace ModelEgitimAsistani.Services
 
         bool YetkiliMi(TrainingJob is_) => oturum.YoneticiMi || is_.Oneri?.VeriSeti?.Proje?.KullaniciId == Aktif.Id;
 
-        async Task<TrainingJob> YetkiliIsiGetirAsync(int id, string islem)
+        /// <summary>İşi getirir; kullanıcının değilse Türkçe <see cref="IsKuraliException"/> ("... {islem}"). Dışa aktarım servisi de kullanır.</summary>
+        public async Task<TrainingJob> YetkiliIsiGetirAsync(int id, string islem)
         {
             var mevcut = await MevcutuGetirAsync(id);
             if (!YetkiliMi(mevcut))

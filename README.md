@@ -152,6 +152,24 @@ vardır. Simülasyon 15–40 sn sürer (epoch sayısına göre).
   uygulama beklenmedik biçimde kapanırsa yarım kalan işler bir sonraki açılışta `Bekliyor`a döner.
 - Colab'a aktarım için oluşturulan işler uygulamada simüle edilmez.
 
+#### Google Colab'a aktarma (gerçek eğitim)
+
+Listede bir iş seçip **Colab'a Aktar** düğmesine tıklayın ve bir klasör seçin. Seçilen klasörün içinde işe ait yeni bir
+klasör açılır (öncekiler ezilmez):
+
+| Dosya | İçerik |
+|---|---|
+| `colab_egitim.ipynb` | Google Colab not defteri: kurulum → veri → model + LoRA → eğitim → loss grafiği → deneme → adaptörü indirme |
+| `egitim_yapilandirmasi.json` | Önerinin ayarları; düzenleyip notebook ile birlikte yüklerseniz bu değerler kullanılır |
+| `egitim_yapilandirmasi.yaml` | Aynı ayarlar, YAML biçiminde |
+| `BENIOKU.md` | Colab'da adım adım yapılacaklar |
+| veri dosyası | Veri setinin kopyası |
+
+Colab'da: **Dosya → Not defteri yükle** → `colab_egitim.ipynb`, **T4 GPU** seçin, **Tümünü çalıştır**; veri dosyası
+istendiğinde klasördeki veri dosyasını seçin. Notebook veriyi uygulamadaki analizciyle aynı kurallarla okur ve sohbet
+biçimine çevirir (ör. `soru` → `cevap`, `metin` → `etiket`; düz metinde her paragraf bir örnek). Ayarlar notebook'a da
+gömülüdür; yalnızca notebook ve veri dosyası yüklense de çalışır.
+
 ## Proje yapısı ve OOP tasarımı
 
 Ayrıntılı geliştirme notları için: [docs/rapor-notlari.md](docs/rapor-notlari.md)
@@ -161,5 +179,6 @@ Ayrıntılı geliştirme notları için: [docs/rapor-notlari.md](docs/rapor-notl
 - `AnalyzerFactory`: Factory deseni
 - `QwenModel`, `TrainingJob`: kapsülleme ve durum takibi
 - `EgitimYoneticisi`: Observer (olay) deseni ile arka planda süren eğitimlerin ekranlara bildirilmesi
+- `DisaAktarici` (soyut sınıf) → `JsonDisaAktarici`, `YamlDisaAktarici`, `NotebookDisaAktarici`, `BeniokuDisaAktarici`: polimorfizm, Açık/Kapalı ilkesi
 
 *Bu README proje ilerledikçe güncellenmektedir.*

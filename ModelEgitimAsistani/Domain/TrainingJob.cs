@@ -122,6 +122,14 @@ namespace ModelEgitimAsistani.Domain
             KayipGecmisi = null;
         }
 
+        /// <summary>
+        /// Colab'a son dışa aktarım zamanı (yapılandırma + notebook üretildi). Dışa aktarım işin durumunu DEĞİŞTİRMEZ:
+        /// eğitim Colab'da, uygulamanın dışında yapılır.
+        /// </summary>
+        public DateTime? DisaAktarmaTarihi { get; private set; }
+
+        public void DisaAktarildi() => DisaAktarmaTarihi = DateTime.Now;
+
         public void Tamamla()
         {
             DurumOlmali(EgitimDurumu.Calisiyor, "tamamlanabilir");

@@ -753,3 +753,52 @@ geçmişten çizim / bitti + overfitting notu / Colab / durduruldu), canlı list
 - **Liste ile ekranın farklı yüzde göstermesi:** iki neden vardı: (1) liste saniyede bir yenileniyordu, (2) iki ilerleme çubuğu
   yüzdeyi farklı yuvarlıyordu. Liste artık her ilerleme olayında (kayıttan SONRA yayınlanır) hemen yenilenir; aynı anda gelen
   olaylar birleştirilir. Yuvarlama tek yerde: `TrainingJob.IlerlemeYuzdesiTam` / `YuzdeYuvarla`. Test: 40 ölçümde 40'ı aynı.
+
+## Adım 7c: Google Colab'a dışa aktarma (JSON / YAML / notebook)
+
+### Eklenen / değişen sınıflar
+| Sınıf | Görevi | OOP kavramı |
+|---|---|---|
+| `EgitimYapilandirmasi` (yeni, `DisaAktarim/`) | Tüm dışa aktarım bilgisi (model, LoRA, eğitim, verinin nasıl okunacağı); `Olustur` fabrika metodu; `Agac()` sıralı ağaç | `record` (değiştirilemez), **fabrika metodu**, tek kaynak (dosyalar çelişmez) |
+| `DisaAktarici` (yeni, **soyut**) | `DosyaAdi`, `Aciklama`, `Olustur(yapilandirma)` | **Soyutlama**, **polimorfizm** |
+| `JsonDisaAktarici`, `YamlDisaAktarici`, `NotebookDisaAktarici`, `BeniokuDisaAktarici` | Aynı yapılandırmadan dört farklı dosya | **Kalıtım** + **override**; JSON ve YAML aynı ağacı özyinelemeli (recursive) yazar |
+| `ColabDisaAktarmaServisi` (yeni) | Yetki, veri dosyası kontrolü, yeniden analiz (alan adları için), klasör açma, dosyaları yazma, veriyi kopyalama | DI'dan `IEnumerable<DisaAktarici>` alır: somut biçimleri bilmez (**Açık/Kapalı ilkesi**) |
+| `DisaAktarimException` (yeni) | Dosya bulunamadı / yazılamadı gibi Türkçe hatalar | Özel istisna sınıfı |
+| `TrainingJob` (değişti) | `DisaAktarmaTarihi` + `DisaAktarildi()`; dışa aktarım durumu DEĞİŞTİRMEZ (eğitim uygulama dışında yapılır) | Kapsülleme |
+| `DatasetAnalyzer` (değişti) | Alan adı sözlükleri `internal`: dışa aktarım girdi/çıktı alanını aynı kurallarla bulur | Kodun yeniden kullanımı |
+| `TurkceYerellestirme` (değişti) | Klasör seçme penceresi (`DialogsLocalizer`) Türkçe | Kalıtım (DevExpress yerelleştiricisinden) |
+
+### Polimorfizm örneği (savunma için)
+```csharp
+foreach (var aktarici in aktaricilar)   // JSON, YAML, notebook, BENIOKU — servis hangisi olduğunu bilmez
+    File.WriteAllText(Path.Combine(klasor, aktarici.DosyaAdi), aktarici.Olustur(yapilandirma));
+```
+Yeni bir biçim (ör. TOML) = yeni bir alt sınıf + `ServisKayitlari`'nda bir satır; servis değişmez.
+
+### Veri nasıl eşlenir?
+- CSV/JSON: analizcinin alan sözlükleriyle çıktı alanı bulunur (Soru-Cevap → `cevap`, Sınıflandırma → `etiket`, Özetleme → `ozet`);
+  kalan alanlar girdi olur. Örnek: `{"role":"user","content":soru}`, `{"role":"assistant","content":cevap}`.
+- `messages`/`conversations` alanı varsa hazır mesaj listesi kullanılır (role/content veya from/value).
+- Düz metin: her paragraf bir örnek; model metni sürdürmeyi öğrenir.
+- Göreve ve dile göre kısa sistem talimatı (sınıflandırmada etiket listesiyle).
+
+### Notebook tasarımı
+- Ayarlar notebook'a gömülü; klasördeki JSON yüklenirse onun (düzenlenmiş) değerleri kullanılır.
+- Sürümden sürüme değişen TRL `SFTTrainer` parametreleri yerine kararlı `transformers.Trainer` + `peft`.
+- T4'te fp16, L4/A100'de bf16; QLoRA'da 4-bit NF4 + `paged_adamw_8bit`. LoRA ağırlıkları karışık duyarlıkta fp32 tutulur.
+- Loss grafiği uygulamadaki eğitim ekranıyla aynı eksenlerde (Epoch / Loss).
+
+### Karşılaşılan zorluklar
+- Metot adı record özelliğiyle çakıştı (`SistemTalimati`) → `TalimatOlustur`.
+- Gerekçe veritabanında CRLF; YAML `\r` taşımadığından JSON ile farklı çıkıyordu → yapılandırmaya girerken `\n`'e normalleştirildi.
+- `2e-5` "R" biçiminde `2E-05` yazılıyor, bazı YAML okuyucuları bunu metin sanıyor → `0.0###…` biçimi.
+- DevExpress klasör penceresi İngilizceydi ("Make New Folder", "Cancel") → `DialogsLocalizer` alt sınıfı.
+- C# ham metin (raw string) bu dosyada CRLF taşır; Python hücrelerinde `\r` olmasın diye `\n`'e çevrildi.
+
+### Denenenler
+Üç örnek veri seti (CSV soru-cevap, JSON sınıflandırma, TXT fıkralar) dışa aktarıldı. Python ile: 8 kod hücresinin sözdizimi;
+YAML ↔ JSON birebir aynı; notebook'un ayar ve veri hücreleri gerçekten çalıştırıldı (45 / 60 / 12 örnek, ilk örnek doğru
+mesaj biçiminde; gömülü ayar JSON dosyasıyla aynı). Hata yolları: başka kullanıcının işi, olmayan/boş klasör, silinmiş veri
+dosyası, yazma izni olmayan klasör → Türkçe mesaj. Aynı işin ikinci dışa aktarımı yeni klasöre ("(Colab) 2"). Gerçek
+geliştirme veritabanının kopyasında yeni sütun eklendi. **Denenemeyen:** GPU gerektiren hücreler (model yükleme, eğitim)
+yerel makinede çalıştırılamadı; Colab'da denenmeli.

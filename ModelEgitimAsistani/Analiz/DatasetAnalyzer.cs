@@ -110,14 +110,17 @@ namespace ModelEgitimAsistani.Analiz
 
         // ------------------------------------------------------------ 4) Görev türü tahmini
 
-        /// <summary>Alan adı eşleştirmesi için sözlükler (sadeleştirilmiş: küçük harf, Türkçe harf yok).</summary>
-        static readonly string[] SoruAlanlari = ["soru", "question", "q", "prompt", "input", "girdi", "istem", "query"];
-        static readonly string[] CevapAlanlari = ["cevap", "yanit", "answer", "a", "response", "output", "cikti", "completion"];
-        static readonly string[] TalimatAlanlari = ["instruction", "talimat", "gorev", "system"];
-        static readonly string[] SohbetAlanlari = ["messages", "conversations", "conversation", "mesajlar", "diyalog", "sohbet", "dialog"];
-        static readonly string[] EtiketAlanlari = ["etiket", "label", "sinif", "class", "kategori", "category", "duygu", "sentiment", "tur", "type"];
-        static readonly string[] OzetAlanlari = ["ozet", "summary", "abstract"];
-        static readonly string[] KodAlanlari = ["kod", "code", "solution", "cozum"];
+        /// <summary>
+        /// Alan adı eşleştirmesi için sözlükler (sadeleştirilmiş: küçük harf, Türkçe harf yok).
+        /// <c>internal</c>: Colab dışa aktarımı da girdi/çıktı alanını bulmak için aynı sözlükleri kullanır.
+        /// </summary>
+        internal static readonly string[] SoruAlanlari = ["soru", "question", "q", "prompt", "input", "girdi", "istem", "query"];
+        internal static readonly string[] CevapAlanlari = ["cevap", "yanit", "answer", "a", "response", "output", "cikti", "completion"];
+        internal static readonly string[] TalimatAlanlari = ["instruction", "talimat", "gorev", "system"];
+        internal static readonly string[] SohbetAlanlari = ["messages", "conversations", "conversation", "mesajlar", "diyalog", "sohbet", "dialog"];
+        internal static readonly string[] EtiketAlanlari = ["etiket", "label", "sinif", "class", "kategori", "category", "duygu", "sentiment", "tur", "type"];
+        internal static readonly string[] OzetAlanlari = ["ozet", "summary", "abstract"];
+        internal static readonly string[] KodAlanlari = ["kod", "code", "solution", "cozum"];
 
         /// <summary>
         /// Görev türünü ve kısa Türkçe gerekçesini tahmin eder. Varsayılan kural ALAN ADLARINA bakar

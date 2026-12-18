@@ -1,3 +1,4 @@
+using DevExpress.Dialogs.Core.Localization;
 using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid.Localization;
 
@@ -14,6 +15,7 @@ namespace ModelEgitimAsistani.Views.Ortak
         {
             GridLocalizer.Active = new TurkceGridYerellestirici();
             Localizer.Active = new TurkceEditorYerellestirici();
+            DialogsLocalizer.Active = new TurkceDialogYerellestirici();   // klasör seçme penceresi (Colab'a Aktar)
         }
 
         sealed class TurkceGridYerellestirici : GridLocalizer
@@ -36,6 +38,24 @@ namespace ModelEgitimAsistani.Views.Ortak
                 StringId.XtraMessageBoxNoButtonText => "Hayır",
                 StringId.XtraMessageBoxOkButtonText => "Tamam",
                 StringId.XtraMessageBoxCancelButtonText => "İptal",
+                _ => base.GetLocalizedString(id),
+            };
+        }
+
+        sealed class TurkceDialogYerellestirici : DialogsLocalizer
+        {
+            public override string GetLocalizedString(DialogsStringId id) => id switch
+            {
+                DialogsStringId.OkButtonText => "Tamam",
+                DialogsStringId.CancelButtonText => "İptal",
+                DialogsStringId.MakeNewFolderButtonText => "Yeni Klasör",
+                DialogsStringId.NewFolderButtonText => "Yeni Klasör",
+                DialogsStringId.NewFolderText => "Yeni Klasör",
+                DialogsStringId.FolderBrowserDialogDefaultTitle => "Klasör Seçin",
+                DialogsStringId.NewStyleFolderBrowserFileNameLabelText => "Klasör:",
+                DialogsStringId.InvalidFolderNameMessage => "Klasör adı geçerli değil.",
+                DialogsStringId.WideFolderBrowserInvalidFolderLocation => "Bu konum bu uygulamayla açılamıyor.",
+                DialogsStringId.EmptyViewText => "Bu klasör boş.",
                 _ => base.GetLocalizedString(id),
             };
         }
