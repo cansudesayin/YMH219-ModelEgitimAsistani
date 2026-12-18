@@ -148,6 +148,11 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 10. UML, README, son düzenlemeler
 
 ## Çalışma kuralları
+- **Dosya sistemi sınırı (KESİN):** Proje klasörü (`D:\dev\YMH219-ModelEgitimAsistani`) ve kendi geçici test klasörlerin
+  (scratchpad) DIŞINDA hiçbir yere dosya yazma, silme ya da taşıma. Kullanıcı klasörlerine (Belgeler, Masaüstü, OneDrive,
+  İndirilenler) **asla dokunma** — testte uygulamanın dosya/klasör pencerelerini onaylamak da buna dahil. Proje dışında bir şey
+  yapman gerekirse **önce kullanıcıya sor**.
+- **Önce onay al:** yazılım/paket kurma, sistem ayarlarını değiştirme, git geçmişini yeniden yazma (amend, rebase, force-push).
 - Her anlamlı adımdan sonra küçük bir git commit at; **her adımın sonunda push yap** (GitHub, public repo).
 - Commit mesajları Türkçe; **Co-Authored-By satırı EKLEME.**
 - Kod yazmaya, plan kullanıcı tarafından onaylandıktan sonra başla.
