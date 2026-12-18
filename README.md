@@ -129,6 +129,16 @@ Kural tabanlı yöntemin başlıca kuralları:
 | Dizi uzunluğu | En uzun örnek + şablon payı, 2'nin kuvvetine yuvarlanır (256–4.096) |
 | Rank, epoch, batch | Az veride düşük rank ve yüksek dropout, daha çok epoch; batch dizi uzunluğu ve belleğe göre, gradyan birikimiyle tamamlanır |
 
+### Eğitim işleri
+
+**Eğitim İşleri → Yeni** ile bir öneri seçilir (iş adı öneriden doldurulur) ve yöntem belirlenir:
+**Simülasyon** (eğitim bu bilgisayarda simüle edilir) veya **Colab'a Aktarım** (yapılandırma + notebook dışa aktarılır).
+Listede durum renkli etiketle (Bekliyor gri, Çalışıyor turuncu, Bitti yeşil) ve ilerleme çubuğuyla görünür.
+
+Durum geçişleri kontrollüdür: `Bekliyor → Çalışıyor → Bitti`; çalışan iş durdurulursa `Bekliyor`a döner ve baştan başlar.
+Kural dışı geçiş (ör. bitmiş işi yeniden başlatmak) Türkçe hata verir. Yöntem yalnızca iş başlamadan önce değişir;
+çalışan iş silinemez.
+
 ## Proje yapısı ve OOP tasarımı
 
 Ayrıntılı geliştirme notları için: [docs/rapor-notlari.md](docs/rapor-notlari.md)

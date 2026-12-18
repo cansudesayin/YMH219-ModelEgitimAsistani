@@ -78,6 +78,10 @@ namespace ModelEgitimAsistani.Repositories
 
         protected override IQueryable<TrainingJob> IliskileriEkle(IQueryable<TrainingJob> sorgu) =>
             sorgu.Include(e => e.Oneri).ThenInclude(o => o!.QwenModel)
-                 .Include(e => e.Oneri).ThenInclude(o => o!.VeriSeti);
+                 .Include(e => e.Oneri).ThenInclude(o => o!.VeriSeti).ThenInclude(v => v!.Proje);   // yetki ve listedeki proje adı için
+
+        // En yeni iş en üstte.
+        protected override IQueryable<TrainingJob> Sirala(IQueryable<TrainingJob> sorgu) =>
+            sorgu.OrderByDescending(e => e.OlusturmaTarihi).ThenByDescending(e => e.Id);
     }
 }

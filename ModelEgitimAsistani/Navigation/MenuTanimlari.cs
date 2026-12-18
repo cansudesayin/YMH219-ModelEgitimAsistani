@@ -19,7 +19,7 @@
             new("Projeler",         "Veri Setleri",   "svgimages/dashboards/newdatasource.svg", typeof(Views.VeriSetleriView)),
 
             new("Öneri ve Eğitim",  "Öneriler",       Ikon + "bo_opportunity.svg", typeof(Views.OnerilerView)),
-            new("Öneri ve Eğitim",  "Eğitim İşleri",  Ikon + "bo_task.svg"),
+            new("Öneri ve Eğitim",  "Eğitim İşleri",  Ikon + "bo_task.svg", typeof(Views.EgitimIsleriView)),
 
             new("Raporlar",         "Raporlar",       Ikon + "bo_report.svg"),
         ];

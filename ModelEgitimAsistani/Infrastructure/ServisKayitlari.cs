@@ -61,6 +61,9 @@ namespace ModelEgitimAsistani.Infrastructure
 
             services.AddSingleton<OneriServisi>();
             services.AddTransient<OnerilerView>();
+
+            services.AddSingleton<EgitimServisi>();
+            services.AddTransient<EgitimIsleriView>();
             return services;
         }
 

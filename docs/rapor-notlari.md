@@ -656,3 +656,36 @@ Kalıcı çözüm:
 75 token; model LoRA ile 4,6 GB (%31) kullanır. Veri miktarı az olduğundan r=8 ve 5 epoch yeterli."
 
 **Ders:** küçük dil modelinde kuraldan çok örnek işe yarar; hesap gerektiren değerler (yüzde, sınıf) uygulamada hesaplanıp verilmeli.
+
+## Adım 7a: Eğitim İşleri ekranı ve durum makinesi
+
+### Eklenen / değişen sınıflar
+| Sınıf | Görevi | OOP kavramı |
+|---|---|---|
+| `TrainingJob` (değişti) | Durum makinesi: `Baslat`, `IlerlemeKaydet`, `Durdur` (yeni), `Tamamla`; `ModDegistir` yalnızca Bekliyor'da | **Kapsülleme** (private set + kontrollü metotlar), değişmez kurallar tek yerde |
+| `EgitimServisi` | Yetki (kendi projelerindeki öneriler), iş ekleme/güncelleme, durum geçişlerini çağırma, silme kuralları | Katmanlı mimari, **bağımlılık enjeksiyonu** |
+| `EgitimIsiRepository` (değişti) | `VeriSeti.Proje` dahil edildi (yetki ve proje adı), en yeni iş üstte | `Repository<T>` kancalarını ezme (**override**) |
+| `EgitimIsleriView : CrudView<TrainingJob>` | Liste: durum rozeti, ilerleme çubuğu (hücre içi), loss; Yeni/Düzenle/Sil | **Kalıtım**, Template Method kancaları |
+| `EgitimIsiFormu : KayitDialogu` | Öneri seçimi + ayar özeti, otomatik iş adı, yöntem (Simülasyon / Colab) | Kalıtım |
+
+### Durum makinesi
+```
+Bekliyor ──Baslat()──▶ Çalışıyor ──Tamamla()──▶ Bitti
+    ▲                      │
+    └──────Durdur()────────┘
+```
+- Her metot önce `DurumOlmali(...)` ile durumu denetler; yanlışsa `DurumGecisiException` ("Yalnızca "Çalışıyor" durumundaki bir iş
+  tamamlanabilir. Bu işin durumu: "Bekliyor"."). Ekran bu mesajı olduğu gibi gösterir.
+- `Durum`, `IlerlemeYuzdesi`, tarihler `private set`: dışarıdan atanamaz, yalnızca metotlarla değişir.
+- İlerleme geri gidemez; `Durdur` ilerlemeyi sıfırlar (LoRA eğitimi kaldığı yerden sürmez).
+- `Bitti` son durumdur; yalnızca ad değişebilir.
+
+### İş kuralları
+- İş bir öneriye dayanır; öneri yoksa "Yeni" yönlendirici uyarı verir, boş listede de aynı yönlendirme var.
+- Kullanıcı yalnızca kendi projelerindeki önerilere iş açar / düzenler / siler.
+- Çalışan iş silinemez (onay sorulmadan önce engel gösterilir). Öneri silinince bağlı işler CASCADE ile silinir.
+- Listede "Durum" ve "Yöntem" sütunları Türkçe ad (`DurumAdi`, `ModAdi`) gösterir; arama kutusu "Çalışıyor" yazınca bulur.
+
+### Denenenler
+Durum makinesinin 16 geçişi (geçerli/geçersiz), servis yetkileri (başka kullanıcının işini ekleme/düzenleme/başlatma/silme),
+çalışan işi silme ve mod değiştirme engeli, CASCADE; %125 ölçekte liste, yeni/düzenle formu, zorunlu alan uyarısı, boş liste.

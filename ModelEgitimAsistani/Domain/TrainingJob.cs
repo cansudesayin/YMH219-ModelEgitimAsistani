@@ -5,9 +5,12 @@ namespace ModelEgitimAsistani.Domain
     /// <summary>
     /// Bir öneriye dayanan eğitim işi (EgitimIsleri tablosu).
     ///
-    /// DURUM TAKİBİ: İzin verilen geçişler
+    /// DURUM MAKİNESİ: İzin verilen geçişler
     ///     Bekliyor ──Baslat()──▶ Çalışıyor ──Tamamla()──▶ Bitti
-    /// Durum, ilerleme ve tarihler "private set"tir; yalnızca bu metotlarla değişir.
+    ///         ▲                      │
+    ///         └──────Durdur()────────┘   (yarıda kesilen eğitim baştan başlar)
+    /// Bitti son durumdur: oradan hiçbir yere geçilemez.
+    /// Durum, ilerleme ve tarihler "private set"tir; yalnızca bu metotlarla değişir (KAPSÜLLEME).
     /// Kural dışı bir geçiş <see cref="DurumGecisiException"/> fırlatır.
     /// </summary>
     public class TrainingJob : Varlik
@@ -43,8 +46,20 @@ namespace ModelEgitimAsistani.Domain
         [NotMapped]
         public TimeSpan? Sure => BaslangicTarihi is null ? null : (BitisTarihi ?? DateTime.Now) - BaslangicTarihi.Value;
 
+        /// <summary>Listede gösterilen ve aramada kullanılan Türkçe adlar ("Çalışıyor", "Simülasyon").</summary>
+        [NotMapped] public string DurumAdi => Durum.GorunenAd();
+        [NotMapped] public string ModAdi => Mod.GorunenAd();
+
         public void AdDegistir(string ad) =>
             Ad = Dogrula.ZorunluMetin(ad, "İş adı", enAz: 3, enFazla: 100);
+
+        /// <summary>Eğitim yöntemi yalnızca iş başlamadan önce değiştirilebilir.</summary>
+        public void ModDegistir(EgitimModu mod)
+        {
+            if (mod == Mod) return;
+            DurumOlmali(EgitimDurumu.Bekliyor, "için yöntem değiştirilebilir");
+            Mod = mod;
+        }
 
         public void Baslat()
         {
@@ -63,6 +78,20 @@ namespace ModelEgitimAsistani.Domain
             MevcutEpoch = Math.Max(0, epoch);
             IlerlemeYuzdesi = Math.Min(100, yuzde);
             SonKayip = kayip;
+        }
+
+        /// <summary>
+        /// Çalışan eğitimi durdurur: iş "Bekliyor"a döner ve ilerleme sıfırlanır (LoRA eğitimi kaldığı yerden sürmez;
+        /// yeniden başlatılınca baştan başlar). Uygulama eğitim sürerken kapanırsa açılışta da bu çağrılır.
+        /// </summary>
+        public void Durdur()
+        {
+            DurumOlmali(EgitimDurumu.Calisiyor, "durdurulabilir");
+            Durum = EgitimDurumu.Bekliyor;
+            IlerlemeYuzdesi = 0;
+            MevcutEpoch = 0;
+            SonKayip = null;
+            BaslangicTarihi = null;
         }
 
         public void Tamamla()
