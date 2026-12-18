@@ -24,6 +24,33 @@ namespace ModelEgitimAsistani.OneriMotoru
     public class LlmRecommender(OllamaIstemcisi ollama, RuleBasedRecommender kuralTabanli) : IModelRecommender
     {
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;   // modele sayılar "0.0002" biçiminde gitsin
+        static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");   // gerekçeye kopyalanacak bellek değerleri "4,6 GB"
+
+        /// <summary>Örnek sayısının sözlü karşılığı; basamaklar kural tabanlı yöntemle aynıdır (200 / 2.000 / 20.000).</summary>
+        static string VeriMiktari(int ornek) => ornek switch
+        {
+            < 200 => "az",
+            < 2000 => "orta",
+            < 20000 => "büyük",
+            _ => "çok büyük",
+        };
+
+        static int Yuzde(double gb, int gpuGb) => (int)Math.Round(100 * gb / gpuGb);
+
+        /// <summary>Gerekçe üst sınırı: iyi bir 3 cümlelik gerekçe ~300 karakter tutar.</summary>
+        const int GerekceEnFazlaKarakter = 380;
+
+        /// <summary>
+        /// Şema sınırına takılıp yarım kalan son cümleyi atar ("... r=8 ve" gibi). Hiç nokta yoksa metni olduğu gibi bırakıp
+        /// sonuna "…" ekler.
+        /// </summary>
+        static string TamCumlelereKirp(string metin)
+        {
+            if (metin.Length < GerekceEnFazlaKarakter - 5 || metin.EndsWith('.'))
+                return metin;
+            var son = metin.LastIndexOf(". ", StringComparison.Ordinal);
+            return son > 0 ? metin[..(son + 1)] : metin + "…";
+        }
 
         public OneriStratejisi Strateji => OneriStratejisi.YapayZeka;
         public string Ad => $"Yapay zekâ (Ollama · {ollama.Model})";
@@ -55,7 +82,7 @@ namespace ModelEgitimAsistani.OneriMotoru
             // 3) Soru: sistem mesajı (rol + kurallar) ve kullanıcı mesajı (veri seti + adaylar + referans).
             var tokenIlerlemesi = ilerleme is null ? null
                 : new SenkronIlerleme<int>(t => ilerleme.Report(new OneriIlerlemesi("Yapay zekâ düşünüyor…", t)));
-            var yanit = await ollama.SohbetAsync(SistemMesaji, KullaniciMesaji(girdi, adaylar, referans),
+            var yanit = await ollama.SohbetAsync(SabitBaslangic, KullaniciMesaji(girdi, adaylar, referans),
                                                  JsonSemasi(adaylar), tokenIlerlemesi, iptal);
 
             // 4) Yanıtı oku ve denetle.
@@ -72,12 +99,41 @@ namespace ModelEgitimAsistani.OneriMotoru
         //  - Sistem mesajı SABİTTİR: ısıtma sırasında bir kez gönderilir; Ollama ortak başlangıcı önbellekte tuttuğu için
         //    gerçek istekte yeniden işlenmez (OllamaIsitici).
 
-        /// <summary>Yapay zekânın rolü ve kuralları. Isıtmada da aynısı gönderilir (önbelleğe alınsın diye sabit).</summary>
-        public const string SistemMesaji =
+        /// <summary>Yapay zekânın rolü ve kuralları.</summary>
+        const string SistemMesaji =
             "Sen Qwen modellerinin LoRA ile ince ayarı konusunda uzman bir danışmansın. " +
             "Verilen veri seti için ADAYLAR arasından bir model seç ve LoRA ayarlarını belirle. " +
             "Az veride küçük model ve düşük rank ezberlemeyi azaltır. Model GPU belleğine LoRA ile sığmıyorsa qlora true olmalı. " +
-            "Kural tabanlı ön öneri yalnızca referanstır. 'gerekce' alanını Türkçe ve en fazla 3 kısa cümle yaz.";
+            "Ön öneri yalnızca referanstır.\n" +
+            // Not: yasak ifadeleri burada ALINTILAMA; küçük model alıntılanan cümleyi tam da bu yüzden kullanıyor.
+            "'gerekce' alanını Türkçe, 3 kısa cümle yaz. VERİ SETİ satırındaki bilgileri (örnek sayısı, veri miktarı, görev türü, " +
+            "dil, en uzun örnek) ve seçtiğin modelin ADAYLAR satırındaki belleğini aynen kullan; hesap yapma, sayı uydurma.";
+
+        /// <summary>
+        /// Her istekte AYNI olan başlangıç: sistem mesajı + bir ÖRNEK soru ve ona verilmiş örnek yanıt ("few-shot").
+        /// Küçük modeller kuraldan çok örnekten öğrenir: örnek gerekçe veri setinin sayılarını kullandığı için model de
+        /// kendi verisinin sayılarını kullanır. Örnek başka bir veri setidir (3000 örnek, İngilizce, Özetleme) ki model
+        /// sayıları kopyalamasın.
+        /// Bu kısım sabit olduğundan <see cref="Ollama.OllamaIsitici"/> onu açılışta bir kez işletir; Ollama ortak başlangıcı
+        /// önbellekte tuttuğu için gerçek öneride yeniden işlenmez → örnek, yanıt süresini uzatmaz.
+        /// </summary>
+        public static readonly IReadOnlyList<OllamaMesaji> SabitBaslangic =
+        [
+            new("system", SistemMesaji),
+            new("user",
+                "VERİ SETİ: örnek sayısı 3000; veri miktarı büyük; görev türü Özetleme; dil İngilizce; en uzun örnek 900 token.\n" +
+                "GPU belleği: 24 GB.\n" +
+                "ADAYLAR:\n" +
+                "- Qwen2.5-1.5B-Instruct: LoRA ile 4,6 GB (%19)\n" +
+                "- Qwen2.5-3B-Instruct: LoRA ile 8,2 GB (%34)\n" +
+                "- Qwen2.5-7B-Instruct: LoRA ile 17,8 GB (%74)\n" +
+                "ÖN ÖNERİ: Qwen2.5-3B-Instruct, r=16, lr=0.0002, epoch=2, qlora=false"),
+            new("assistant",
+                "{\"model\":\"Qwen2.5-3B-Instruct\",\"r\":16,\"lr\":0.0002,\"epoch\":2,\"qlora\":false,\"gerekce\":" +
+                "\"3000 örnekli, büyük miktarda İngilizce Özetleme verisi için Qwen2.5-3B-Instruct seçildi. " +
+                "En uzun örnek 900 token; model LoRA ile 8,2 GB (%34) kullanır, QLoRA gerekmez. " +
+                "Veri miktarı büyük olduğundan r=16 ve 2 epoch yeterli.\"}"),
+        ];
 
         /// <summary>Uygun modellerden, kural tabanlı önerinin boyutuna en yakın en fazla 5 aday (istem kısa kalsın).</summary>
         static List<QwenModel> Adaylar(OneriGirdisi girdi, OneriTaslagi referans) =>
@@ -92,12 +148,18 @@ namespace ModelEgitimAsistani.OneriMotoru
             var v = g.VeriSeti;
             var a = referans.Ayarlar;
             var s = new StringBuilder();
-            s.AppendLine(Inv, $"VERİ SETİ: {v.OrnekSayisi} örnek, görev {v.GorevTuru.GorunenAd()}, dil {v.Dil ?? "belirsiz"}, " +
-                              $"ortalama {v.OrtalamaTokenSayisi} / en uzun {v.MaksimumTokenSayisi} token.");
-            s.AppendLine(Inv, $"GPU: {g.Gpu.VramGb} GB.");
-            s.AppendLine("ADAYLAR (ad, LoRA belleği, QLoRA belleği):");
+            // Gerekçede geçmesi istenen bilgiler, sistem mesajındaki adlarla aynı sözcüklerle verilir.
+            // Küçük model hesapta yanılır (ör. "belleğin %100'ü"): yorum gerektiren değerler (veri miktarı, bellek yüzdesi)
+            // uygulama tarafından hesaplanıp HAZIR verilir.
+            s.AppendLine(Inv, $"VERİ SETİ: örnek sayısı {v.OrnekSayisi}; veri miktarı {VeriMiktari(v.OrnekSayisi ?? 0)}; " +
+                              $"görev türü {v.GorevTuru.GorunenAd()}; dil {v.Dil ?? "belirsiz"}; en uzun örnek {v.MaksimumTokenSayisi} token.");
+            s.AppendLine(Inv, $"GPU belleği: {g.Gpu.VramGb} GB.");
+            // Her adayda TEK bellek değeri: sığıyorsa 16-bit LoRA, sığmıyorsa QLoRA (iki yüzde modelin kafasını karıştırıyordu).
+            s.AppendLine("ADAYLAR:");
             foreach (var m in adaylar)
-                s.AppendLine(Inv, $"- {m.Ad}: {m.TahminiLoraVramGb:0.#} GB, {m.TahminiQLoraVramGb:0.#} GB");
+                s.AppendLine(m.TahminiLoraVramGb <= g.Gpu.VramGb
+                    ? string.Create(Tr, $"- {m.Ad}: LoRA ile {m.TahminiLoraVramGb:0.#} GB (%{Yuzde(m.TahminiLoraVramGb, g.Gpu.VramGb)})")
+                    : string.Create(Tr, $"- {m.Ad}: LoRA ile sığmaz; QLoRA ile {m.TahminiQLoraVramGb:0.#} GB (%{Yuzde(m.TahminiQLoraVramGb, g.Gpu.VramGb)})"));
             s.Append(Inv, $"ÖN ÖNERİ: {referans.Model.Ad}, r={a.Rank}, lr={a.OgrenmeOrani}, epoch={a.EpochSayisi}, " +
                           $"qlora={(a.QLoraKullan ? "true" : "false")}");
             return s.ToString();
@@ -117,7 +179,8 @@ namespace ModelEgitimAsistani.OneriMotoru
                 ["lr"] = new { type = "number" },
                 ["epoch"] = new { type = "integer" },
                 ["qlora"] = new { type = "boolean" },
-                ["gerekce"] = new { type = "string" },
+                // maxLength: Ollama yanıtı bu uzunlukta kapatmak ZORUNDADIR → model uzayıp genelleşemez, süre sınırlı kalır.
+                ["gerekce"] = new { type = "string", maxLength = GerekceEnFazlaKarakter },
             },
             required = new[] { "model", "r", "lr", "epoch", "qlora", "gerekce" },
         };
@@ -172,17 +235,19 @@ namespace ModelEgitimAsistani.OneriMotoru
             var ayarlar = new LoraAyarlari(rank, alpha, dropout, lr, batch, birikim, epoch,
                                            r.MaksimumDiziUzunlugu, qlora, r.HedefModuller);
 
-            var yzGerekcesi = Metin(kok, "gerekce").Trim();
+            var yzGerekcesi = TamCumlelereKirp(Metin(kok, "gerekce").Trim());
             if (yzGerekcesi.Length == 0)
                 yzGerekcesi = "(Yapay zekâ gerekçe yazmadı.)";
-            if (yzGerekcesi.Length > 1800)
-                yzGerekcesi = yzGerekcesi[..1800] + "…";
 
             var g = new StringBuilder();
             g.AppendLine($"Yapay zekânın değerlendirmesi ({ollama.Model}, {yanit.Sure.TotalSeconds:0.#} sn):");
             g.AppendLine(yzGerekcesi);
             g.AppendLine();
             g.AppendLine("Uygulamanın denetimi:");
+            // Güvenlik ağı: küçük model bir bilgiyi atlasa ya da sayıda yanılsa bile kartta doğru, somut veri bilgisi bulunur.
+            var v = girdi.VeriSeti;
+            g.AppendLine($"• Veri seti: {v.OrnekSayisi} örnek ({VeriMiktari(v.OrnekSayisi ?? 0)} veri), görev \"{v.GorevTuru.GorunenAd()}\", " +
+                         $"dil {v.Dil ?? "belirsiz"}, en uzun örnek ~{v.MaksimumTokenSayisi} token; hedef GPU {girdi.Gpu.VramGb} GB.");
             g.AppendLine($"• Seçilen model aday listesinden: aktif, bağlamı yeterli ve {girdi.Gpu.VramGb} GB belleğe sığıyor " +
                          $"({(qlora ? $"QLoRA ~{model.TahminiQLoraVramGb:0.#} GB" : $"LoRA ~{model.TahminiLoraVramGb:0.#} GB")}).");
             g.AppendLine(ReferenceEquals(model, referans.Model)   // ikisi de girdideki aynı listeden gelir

@@ -8,6 +8,10 @@ using Microsoft.Extensions.Options;
 
 namespace ModelEgitimAsistani.OneriMotoru.Ollama
 {
+    /// <summary>Sohbetteki bir mesaj. Rol: "system" (kurallar), "user" (soru) veya "assistant" (modelin yanıtı / örnek yanıt).</summary>
+    /// <remarks>JSON'a "role" ve "content" adlarıyla yazılır (PostAsJsonAsync küçük harfle başlatır).</remarks>
+    public sealed record OllamaMesaji(string Role, string Content);
+
     /// <summary>Ollama'nın o anki durumu: sunucu çalışıyor mu, model indirilmiş mi, model şu an bellekte mi?</summary>
     public sealed record OllamaDurumu(bool Erisilebilir, bool ModelVar, bool Bellekte);
 
@@ -76,18 +80,18 @@ namespace ModelEgitimAsistani.OneriMotoru.Ollama
         /// <summary>
         /// Modeli belleğe yükler. İlk yükleme CPU'da ~40 sn sürebilir; uygulama açılışında arka planda çağrılır ki
         /// kullanıcının ilk önerisi bu süreyi beklemesin.
-        /// <paramref name="sistemMesaji"/> verilirse model yalnızca yüklenmez, bu sabit mesaj da bir kez işlenir (1 token
-        /// üretilir). Ollama, istemin ortak başlangıcını önbellekte tuttuğu için gerçek öneride sistem mesajı yeniden
-        /// işlenmez; CPU'da bu, her öneride ~10-15 sn kazanç demektir.
+        /// <paramref name="sabitBaslangic"/> verilirse model yalnızca yüklenmez, bu sabit mesajlar (sistem mesajı + örnek
+        /// soru/yanıt) da bir kez işlenir (1 token üretilir). Ollama, istemin ortak başlangıcını önbellekte tuttuğu için
+        /// gerçek öneride bu kısım yeniden işlenmez; CPU'da bu, her öneride ~10-20 sn kazanç demektir.
         /// </summary>
-        public async Task<TimeSpan> IsitAsync(string? sistemMesaji = null, CancellationToken iptal = default)
+        public async Task<TimeSpan> IsitAsync(IReadOnlyList<OllamaMesaji>? sabitBaslangic = null, CancellationToken iptal = default)
         {
             var kronometre = Stopwatch.StartNew();
             using var sure = CancellationTokenSource.CreateLinkedTokenSource(iptal);
             sure.CancelAfter(TimeSpan.FromSeconds(Math.Max(_ayarlar.ZamanAsimiSaniye, 180)));
             try
             {
-                using var yanit = sistemMesaji is null
+                using var yanit = sabitBaslangic is null
                     ? await _http.PostAsJsonAsync("api/generate", new { model = Model, keep_alive = _ayarlar.KeepAlive }, sure.Token)
                     : await _http.PostAsJsonAsync("api/chat", new
                     {
@@ -95,11 +99,7 @@ namespace ModelEgitimAsistani.OneriMotoru.Ollama
                         stream = false,
                         keep_alive = _ayarlar.KeepAlive,
                         options = new { num_predict = 1 },
-                        messages = new[]
-                        {
-                            new { role = "system", content = sistemMesaji },
-                            new { role = "user", content = "Hazır mısın?" },
-                        },
+                        messages = sabitBaslangic.Append(new OllamaMesaji("user", "Hazır mısın?")),
                     }, sure.Token);
                 await HataVarsaFirlatAsync(yanit, sure.Token);
                 return kronometre.Elapsed;
@@ -119,8 +119,9 @@ namespace ModelEgitimAsistani.OneriMotoru.Ollama
         /// JSON şemasına UYMAYA ZORLAR (structured outputs): model serbest metin değil, okunabilir JSON döndürür.
         /// Süre <see cref="OllamaAyarlari.ZamanAsimiSaniye"/>'yi aşarsa <see cref="OllamaHataTuru.ZamanAsimi"/> fırlatılır;
         /// kullanıcı iptal ederse <see cref="OperationCanceledException"/> olduğu gibi yukarı çıkar.
+        /// <paramref name="sabitBaslangic"/>: her istekte AYNI olan mesajlar (sistem + örnek tur); ardından asıl soru gelir.
         /// </summary>
-        public async Task<OllamaYaniti> SohbetAsync(string sistem, string kullanici, object? jsonSemasi,
+        public async Task<OllamaYaniti> SohbetAsync(IReadOnlyList<OllamaMesaji> sabitBaslangic, string kullanici, object? jsonSemasi,
                                                     IProgress<int>? tokenIlerlemesi, CancellationToken iptal = default)
         {
             var kronometre = Stopwatch.StartNew();
@@ -133,12 +134,8 @@ namespace ModelEgitimAsistani.OneriMotoru.Ollama
                 stream = true,
                 keep_alive = _ayarlar.KeepAlive,
                 format = jsonSemasi,
-                options = new { temperature = 0.2, num_predict = 350 },   // düşük sıcaklık: tutarlı yanıt; num_predict: uzunluk sınırı
-                messages = new[]
-                {
-                    new { role = "system", content = sistem },
-                    new { role = "user", content = kullanici },
-                },
+                options = new { temperature = 0, num_predict = 350 },   // sıcaklık 0: aynı soruya aynı yanıt (demo tekrarlanabilir); num_predict: uzunluk sınırı
+                messages = sabitBaslangic.Append(new OllamaMesaji("user", kullanici)),
             };
 
             try

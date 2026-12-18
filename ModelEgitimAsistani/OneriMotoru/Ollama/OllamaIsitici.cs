@@ -80,7 +80,7 @@ namespace ModelEgitimAsistani.OneriMotoru.Ollama
                     ? $"{Model} bellekte; öneri istemi hazırlanıyor…"
                     : $"{Model} belleğe yükleniyor (ilk açılışta ~40 sn)…");
                 // Model yüklenirken öneri isteminin sabit kısmı (sistem mesajı) da işlenip önbelleğe alınır.
-                var sure = await ollama.IsitAsync(LlmRecommender.SistemMesaji);
+                var sure = await ollama.IsitAsync(LlmRecommender.SabitBaslangic);
                 _istemIsitildi = true;
                 Ayarla(IsinmaDurumu.Hazir, $"{Model} hazır (hazırlık {sure.TotalSeconds:0} sn).");
             }

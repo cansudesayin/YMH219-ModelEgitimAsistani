@@ -99,8 +99,9 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 - **Ollama kodu:** `OneriMotoru/Ollama/`. `OllamaIstemcisi` (HTTP, tek örnek), `OllamaIsitici` (girişten sonra arka planda ısıtma,
   `DurumDegisti` olayı → abone formlar `BeginInvoke` kullanır ve kapanırken abonelikten çıkar), ayarlar `appsettings.json` → `OllamaAyarlari`
   (`IOptions`). Ollama hatası `OllamaException`; `OneriServisi` yakalayıp kural tabanlıya düşer ve nedeni `StratejiNotu`'na yazar.
-  Model CPU'da yavaş (~2-3 token/sn): istemi ve istenen JSON alanlarını KISA tut; `LlmRecommender.SistemMesaji` sabit kalmalı
-  (ısıtmada önbelleğe alınır).
+  Model CPU'da yavaş (~2-3 token/sn): istemi ve istenen JSON alanlarını KISA tut; `LlmRecommender.SabitBaslangic`
+  (sistem mesajı + örnek soru/yanıt turu) sabit kalmalı (ısıtmada önbelleğe alınır). Gerekçe kalitesi örnek turla sağlanır;
+  istemde yasak ifade ALINTILAMA (model onu kullanır), yorum gerektiren değerleri (veri miktarı, bellek %) hazır ver.
 - **Sonuç pencereleri** (analiz, öneri kartı) ortak `KartYardimcisi`'ni kullanır (kart, kart ızgarası, HTML kaçış/renk).
 - **Test düzeneği:** DevExpress deneme sürümünün "About DevExpress" kutusu test sürecini bekletebilir; düzenekte bu pencereyi
   kapatan bir gözcü iş parçacığı var (yalnızca kendi test süreci için).

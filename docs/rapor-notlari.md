@@ -633,3 +633,26 @@ Yani yapay zekâ "boş kâğıda" değil, uygulamanın güvenli sınırları iç
   arayüz iş parçacığına aktarır ve kapanırken abonelikten çıkar (yoksa kapanmış forma çağrı gider).
 - **Akışlı yanıt:** `stream=true` ile satır satır gelen JSON (NDJSON) okunarak üretilen token sayısı canlı gösterildi.
 - **appsettings.json:** Visual Studio'dan başlatınca çalışma klasörü farklı olabildiği için `UseContentRoot(AppContext.BaseDirectory)`.
+
+### 6b iyileştirmesi: somut yapay zekâ gerekçesi
+Kontrolde yapay zekânın gerekçesi çok genel bulundu ("veri seti boyutu ve GPU bellek sınırları göz önünde bulundurularak...").
+Denenenler (her biri gerçek Ollama ile 3 örnek veri setinde ölçüldü):
+
+| Deneme | Sonuç |
+|---|---|
+| Sistem mesajına kural + örnek gerekçe | Sayılar geldi ama örnekteki "veri az olmadığı için" kopyalandı; bellek "%100" diye yanlış hesaplandı |
+| Veri miktarı ("az/orta/büyük") ve bellek yüzdesi uygulamada hesaplanıp hazır verildi | Sayılar doğru; ama görev türü / dil bazen atlandı |
+| Cümle cümle kural + yasak ifadeyi alıntılama | Daha kötü: model alıntılanan genel ifadeyi tam olarak kullandı |
+| **Örnek sohbet turu (few-shot):** sabit bir örnek soru ve JSON yanıtı | **3/3 doğru ve somut**, 32–41 sn (önceki 35–70 sn) |
+
+Kalıcı çözüm:
+- `LlmRecommender.SabitBaslangic`: sistem mesajı + başka bir veri seti için örnek soru + örnek yanıt (`OllamaMesaji` kaydı).
+  Sabit olduğu için ısıtmada önbelleğe alınır; yanıt süresini uzatmaz.
+- Sıcaklık 0: aynı veri seti için aynı yanıt (demo tekrarlanabilir).
+- Şemada `gerekce` için `maxLength`; sınırda yarım kalan cümle kırpılır.
+- Güvenlik ağı: "Uygulamanın denetimi" bölümünün ilk maddesi her zaman veri setinin somut bilgileri.
+
+Örnek çıktı (Destek SSS): "45 örnekli, az miktarda Türkçe Soru-Cevap verisi için Qwen2.5-1.5B-Instruct seçildi. En uzun örnek
+75 token; model LoRA ile 4,6 GB (%31) kullanır. Veri miktarı az olduğundan r=8 ve 5 epoch yeterli."
+
+**Ders:** küçük dil modelinde kuraldan çok örnek işe yarar; hesap gerektiren değerler (yüzde, sınıf) uygulamada hesaplanıp verilmeli.
