@@ -71,6 +71,14 @@ namespace ModelEgitimAsistani.Domain
             _ => "Büyük",
         };
 
+        /// <summary>Dar alanlar (grafik ekseni, rapor sütunu) için kısa ad: "Qwen2.5-1.5B-Instruct" → "Qwen2.5-1.5B".</summary>
+        [NotMapped]
+        public string KisaAd => KisaAdi(Ad);
+
+        /// <summary>Yalnızca adı bilinen yerler için (ör. ana sayfa grafiği).</summary>
+        public static string KisaAdi(string ad) =>
+            ad.EndsWith("-Instruct", StringComparison.Ordinal) ? ad[..^"-Instruct".Length] : ad;
+
         /// <summary>Model Ollama üzerinden yerelde çalıştırılabilir mi?</summary>
         [NotMapped]
         public bool OllamadaVarMi => !string.IsNullOrEmpty(OllamaEtiketi);

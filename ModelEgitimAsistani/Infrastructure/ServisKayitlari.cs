@@ -76,6 +76,14 @@ namespace ModelEgitimAsistani.Infrastructure
 
             services.AddSingleton<AnaSayfaServisi>();
             services.AddTransient<AnaSayfaView>();
+
+            // Raporlar: aynı soyut taban sınıfa birden çok kayıt (Colab dışa aktarımıyla aynı yöntem). Listedeki sıra = kayıt sırası.
+            services.AddSingleton<Raporlar.Rapor, Raporlar.ProjeOzetiRaporu>();
+            services.AddSingleton<Raporlar.Rapor, Raporlar.VeriSetiRaporu>();
+            services.AddSingleton<Raporlar.Rapor, Raporlar.OneriRaporu>();
+            services.AddSingleton<Raporlar.Rapor, Raporlar.EgitimIsleriRaporu>();
+            services.AddSingleton<RaporServisi>();
+            services.AddTransient<RaporlarView>();
             return services;
         }
 

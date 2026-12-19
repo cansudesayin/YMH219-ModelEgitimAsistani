@@ -143,6 +143,27 @@ namespace ModelEgitimAsistani.Views.Ortak
             return dugme;
         }
 
+        /// <summary>Yeni / Düzenle / Sil düğmelerini gizler (kayıt değiştirmeyen ekranlar için, ör. Raporlar). Yenile kalır.</summary>
+        public void CrudDugmeleriniGizle()
+        {
+            YeniDugmesi.Visible = DuzenleDugmesi.Visible = SilDugmesi.Visible = false;
+        }
+
+        /// <summary>
+        /// Başlık ile tablo arasına bir bölüm ekler (ör. filtre çubuğu). <paramref name="dugmelerinAltina"/> false ise
+        /// başlığın hemen altına, true ise düğme çubuğunun altına (tablonun hemen üstüne) yerleşir.
+        /// (WinForms'ta Dock = Top kontrollerin sırası, koleksiyondaki sıralarına göre belirlenir: SetChildIndex.)
+        /// </summary>
+        public void UstBolumEkle(Control bolum, bool dugmelerinAltina = false)
+        {
+            if (bolum.Parent == this) return;   // zaten burada: yeniden eklemek sırayı bozardı
+            bolum.Dock = DockStyle.Top;
+            Controls.Add(bolum);                // başka bir listedeyse oradan kendiliğinden çıkar
+            Controls.SetChildIndex(bolum, dugmelerinAltina
+                ? Controls.GetChildIndex(_dugmeCubugu)
+                : Controls.GetChildIndex(_baslikPaneli));
+        }
+
         // ---------------------------------------------------------------- Tablo
 
         void TabloyuYapilandir()

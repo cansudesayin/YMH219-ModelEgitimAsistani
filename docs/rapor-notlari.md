@@ -878,3 +878,54 @@ Geçmiş sınıfı: geri/ileri, aynı yere tekrar gitme, yeni gidişte ileri yı
 Alt+Sol/Sağ, fare yan tuşları (WM_XBUTTONUP), touchpad (WM_MOUSEHWHEEL; eşik altı kaydırma gezinmez), tarayıcı tuşu
 (WM_APPCOMMAND), şerit düğmeleri ve ipuçları, grafik üzerinde fare tekerleğiyle sayfanın kayması. Gerçek dokunmatik yüzeyle
 deneme yapılamadı (mesajlar programla gönderildi).
+
+## Adım 8b — Raporlar
+
+### Eklenen sınıflar
+| Sınıf | Görevi |
+|---|---|
+| `Rapor` (soyut) | Tüm raporların tabanı. `Olustur` ŞABLON METOT: filtrele → satır üret → özet hesapla (sıra sabit) |
+| `Rapor<TSatir>` (soyut, generic) | Satır türü belli raporların ara sınıfı; `object` ↔ `TSatir` dönüşümü tek yerde |
+| `ProjeOzetiRaporu`, `VeriSetiRaporu`, `OneriRaporu`, `EgitimIsleriRaporu` | Somut raporlar: yalnızca satırları ve özetleri üretir |
+| `RaporKolonu`, `RaporOzeti`, `RaporSonucu`, `RaporKaynagi` (record) | Değiştirilemez veri nesneleri: sütun tanımı, özet, sonuç, ham veri |
+| `RaporFiltresi` (record) | Tarih aralığı + proje; kurucuda doğrular (bitiş < başlangıç olamaz), iki uç gün dahil |
+| `RaporServisi` | Raporların verisini diğer servislerden alır (bileşim; yetki kuralı tek yerde) |
+| `RaporYazdirici` | Ekrandaki tabloyu PDF / Excel / yazıcıya aktarır (başlık, filtre, oluşturan, özet, sayfa numarası) |
+| `RaporlarView` | Rapor seçimi, filtre çubuğu, tablo (alt toplamlar, rozetler), aktarma düğmeleri |
+
+### Kullanılan OOP kavramları
+- **Soyut sınıf + kalıtım:** `Rapor` → `Rapor<TSatir>` → 4 rapor. Ad, açıklama, sütunlar gibi özellikler `abstract`.
+- **Template Method:** `Olustur` alt sınıflarda ezilemez; alt sınıflar yalnızca `Satirlar` ve `Ozetler` adımlarını doldurur.
+- **Polimorfizm:** ekran ve dışa aktarma yalnızca `Rapor` türünü bilir; listedeki rapor hangisiyse onun `Olustur`'u çalışır.
+- **Generic sınıf:** `Rapor<TSatir> where TSatir : class`; satırlar kendi türüyle (`OneriSatiri` vb.) üretilir.
+- **Açık/Kapalı ilkesi + DI:** raporlar DI'a aynı taban türle kaydedilir (`IEnumerable<Rapor>`); yeni rapor = yeni alt sınıf +
+  bir kayıt satırı, ekran kodu değişmez (Colab dışa aktarımıyla aynı yöntem).
+- **Kapsülleme / değiştirilemezlik:** `RaporFiltresi` geçersiz oluşturulamaz (kurucu doğrular, özellikler yalnızca okunur).
+- **Bileşim:** `RaporlarView` ortak `ListeKontrolu`'nü kullanır (Yeni/Düzenle/Sil gizli); `RaporServisi` diğer servisleri kullanır.
+- **Ayrım:** rapor arayüz bilmez; sütunlarını yalnızca TANIMLAR (`RaporKolonu`: alan, başlık, pay, biçim, alt toplam, rozet türü).
+  Renk ve çizim ekranın işidir (`TemaRenkleri`, `RozetCizici`).
+
+### Tasarım kararları
+- Veri bir kez yüklenir; filtre ve rapor değişince yeniden sorgu yapılmaz (Yenile ile tazelenir).
+- Dışa aktarılan belge ekrandaki tablonun kendisidir: arama metni ve sıralama korunur, ayrı bir rapor tasarımı gerekmez.
+- Excel'e veri odaklı aktarılır: sayılar ve tarihler Excel'de hesaplanabilir kalır; durum/strateji gibi değerler Türkçe metin olur.
+- Sütunlar en küçük ana pencereye (rapor alanı ~730 mantıksal piksel) sığacak şekilde seçildi: ilk/son loss tek "Loss"
+  sütununda ("2,772 → 0,880"), ortalama/en uzun token tek "Token" sütununda, LoRA yöntemi ve r/α tek "LoRA" sütununda.
+  Başka raporda zaten görünen sayılar (ör. veri setinin öneri sayısı) çıkarıldı.
+- `QwenModel.KisaAd` ("Qwen2.5-1.5B"): ana sayfa grafiği ve raporlar aynı kısaltmayı kullanır (tek yerde).
+
+### Karşılaşılan zorluklar
+- `DateEdit` boş başlamıyor, bugünün tarihini gösterip raporu gizlice süzüyordu → `EditValue = null`, `AllowNullInput`.
+- DevExpress'in hazır ortalaması boş hücreleri 0 sayıyordu (alt toplam %28, özet %71) → özel (Custom) alt toplam,
+  yalnızca dolu hücrelerin ortalaması.
+- Başlık sarma (`ColumnHeaderAutoHeight`) tek sözcüklü başlıkları "E…" yapıyordu → kaldırıldı; her sütun başlığın tamamından ve
+  biçimli örnek değerden (tarih, alt toplam) dar olamaz.
+- Filtre çubuğu dar pencerede taşıyordu → `FlowLayoutPanel` alt satıra kayar; etiket ve kutusu bir grup, birbirinden ayrılmaz.
+- DevExpress 26.1'de `BrickStringFormat` artık `DXStringAlignment` istiyor; Excel başlığında satır numarası elle sayılıyor.
+
+### Denenenler (%125 ölçek)
+Boş veritabanı (yönlendirici mesaj, aktarma düğmeleri kapalı), dolu veritabanı, yönetici ve normal kullanıcı (yalnızca kendi
+projeleri), proje filtresi, tarih aralığı (Kasım / Aralık, aynı gün iki uç dahil), ters tarih (uyarı simgesi + Türkçe mesaj, rapor
+değişmez), arama ile boş sonuç, Temizle, PDF ve Excel çıktısı (scratchpad'e; içerik okunarak denetlendi), kilitli dosyaya yazma
+(IOException → Türkçe mesaj), 740 / 1180 / 1500 mantıksal genişlik, gerçek ana pencerede en küçük boyut ve tam ekran.
+Kaydet ve yazdır pencereleri testte açılmadı (kullanıcı klasörlerine yazmamak için).

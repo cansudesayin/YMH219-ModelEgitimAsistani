@@ -21,7 +21,7 @@
             new("Öneri ve Eğitim",  "Öneriler",       Ikon + "bo_opportunity.svg", typeof(Views.OnerilerView)),
             new("Öneri ve Eğitim",  "Eğitim İşleri",  Ikon + "bo_task.svg", typeof(Views.EgitimIsleriView)),
 
-            new("Raporlar",         "Raporlar",       Ikon + "bo_report.svg"),
+            new("Raporlar",         "Raporlar",       Ikon + "bo_report.svg", typeof(Views.RaporlarView)),
         ];
     }
 }

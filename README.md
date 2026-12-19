@@ -19,7 +19,8 @@ parametrelerini gerekçesiyle öneren, model eğitim süreçlerini yöneten bir 
   - **Yapay zekâ ile:** yerel olarak çalışan Qwen modeli (Ollama)
   - **Kural tabanlı:** Ollama erişilemezse kullanılır; kullanıcıya açıkça bildirilir
 - Eğitim işi takibi (Bekliyor → Çalışıyor → Bitti), simülasyon ve Colab'a aktarım
-- Grafikler ve PDF / Excel raporları
+- Raporlar: proje özeti, veri seti analizleri, model önerileri, eğitim işleri; tarih ve proje filtresi,
+  alt toplamlar, PDF / Excel'e aktarma ve yazdırma
 
 ## Kullanılan teknolojiler
 
@@ -189,6 +190,28 @@ istendiğinde klasördeki veri dosyasını seçin. Notebook veriyi uygulamadaki 
 biçimine çevirir (ör. `soru` → `cevap`, `metin` → `etiket`; düz metinde her paragraf bir örnek). Ayarlar notebook'a da
 gömülüdür; yalnızca notebook ve veri dosyası yüklense de çalışır.
 
+## Raporlar
+
+Menüde **Raporlar → Raporlar**. Üstten bir rapor seçin; isterseniz tarih aralığı ve proje ile filtreleyip **Uygula**'ya
+tıklayın (**Temizle** filtreyi kaldırır). Arama kutusu tablodaki satırları ayrıca süzer.
+
+| Rapor | İçerik | Tarih filtresi |
+|---|---|---|
+| Proje Özeti | Her projedeki veri seti, öneri (yapay zekâ ile kaç tanesi) ve eğitim işi sayıları | Projenin oluşturulma tarihi |
+| Veri Seti Analizleri | Biçim, analiz durumu, örnek sayısı, görev türü, token uzunlukları (ortalama / en uzun), boyut | Eklenme tarihi |
+| Model Önerileri | Model, öneren (yapay zekâ / kural tabanlı), LoRA ayarı, öğrenme oranı (LR), epoch, hedef VRAM | Önerinin tarihi |
+| Eğitim İşleri | Durum, model, loss (ilk → son), loss düşüşü, süre | İşin oluşturulma tarihi |
+
+Tablonun altında toplamlar, üstünde kısa özet (ör. "Yapay zekâ ile: 1 (%20)") bulunur. Normal kullanıcı yalnızca kendi
+projelerinin verisini görür; yönetici hepsini görür.
+
+- **PDF'e Aktar:** yatay A4; rapor adı, filtre, oluşturan kişi, tarih, özet ve "Sayfa x / y" ile.
+- **Excel'e Aktar:** sayılar Excel'de sayı olarak kalır (hesaplanabilir); en üstte rapor adı, filtre ve özet satırları.
+- **Yazdır:** Windows'un yazdırma penceresini açar.
+
+Aktarılan çıktı ekrandaki tabloyla aynıdır (arama metni ve sıralama korunur). Dosya başka bir programda açıksa
+uygulama bunu Türkçe bir mesajla bildirir.
+
 ## Proje yapısı ve OOP tasarımı
 
 Ayrıntılı geliştirme notları için: [docs/rapor-notlari.md](docs/rapor-notlari.md)
@@ -199,5 +222,7 @@ Ayrıntılı geliştirme notları için: [docs/rapor-notlari.md](docs/rapor-notl
 - `QwenModel`, `TrainingJob`: kapsülleme ve durum takibi
 - `EgitimYoneticisi`: Observer (olay) deseni ile arka planda süren eğitimlerin ekranlara bildirilmesi
 - `DisaAktarici` (soyut sınıf) → `JsonDisaAktarici`, `YamlDisaAktarici`, `NotebookDisaAktarici`, `BeniokuDisaAktarici`: polimorfizm, Açık/Kapalı ilkesi
+- `Rapor` (soyut sınıf, Template Method) → `Rapor<TSatir>` (generic ara sınıf) → `ProjeOzetiRaporu`, `VeriSetiRaporu`,
+  `OneriRaporu`, `EgitimIsleriRaporu`: kalıtım, polimorfizm, generic sınıf
 
 *Bu README proje ilerledikçe güncellenmektedir.*

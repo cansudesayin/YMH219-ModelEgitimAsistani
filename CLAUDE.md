@@ -1,5 +1,7 @@
 ﻿# Yapay Zekâ Destekli Model Eğitim Asistanı
 
+> **KALICI KURAL: Kullanıcıya her zaman Türkçe yanıt ver** (açıklamalar, özetler, sorular, plan dosyaları dahil).
+
 Nesne Tabanlı Programlama (YMH 219) dersi dönem sonu projesi.
 
 ## Konu
@@ -143,6 +145,13 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
   sabit; sığmazsa `XtraScrollableControl` dikey kayar. Yeni ekran/pencere testini küçük, orta ve tam ekranda yap.
 - **Gezinme geçmişi:** `GezinmeGecmisi<T>` (iki yığın) + `AccordionShellForm.Gezinme.cs` (partial): şeritte Geri/İleri,
   Alt+Sol/Sağ, fare yan tuşları ve touchpad yatay kaydırma (`IMessageFilter`), WM_APPCOMMAND. Ana pencerenin en küçük boyutu orada.
+- **Raporlar:** `Raporlar/`. Soyut `Rapor` (Template Method `Olustur`: filtrele → satır → özet) → generic `Rapor<TSatir>` → 4 rapor.
+  Rapor arayüz bilmez: sütunları `RaporKolonu` (alan, başlık, pay, biçim, alt toplam, rozet türü) ile TANIMLAR; `RaporlarView` tabloyu
+  bu tanımdan kurar. Yeni rapor = alt sınıf + `ServisKayitlari`'nda bir satır. Veri `RaporServisi.KaynakGetirAsync` (diğer servislerin
+  `ListeleAsync`'i → yetki tek yerde). `RaporFiltresi` kurucuda doğrular (bitiş < başlangıç → `DogrulamaException`). PDF/Excel/yazdırma
+  `RaporYazdirici` (ekrandaki tabloyu aktarır). Rapor sütunları EN KÜÇÜK ana pencereye (rapor alanı ~730 mantıksal px) sığmalı:
+  sütun başlığın tamamından ve biçimli örnek değerden dar olmaz; sığmıyorsa sütunları birleştir/azalt (başlık sarma KULLANMA, "E…" yapıyor).
+  DevExpress `SummaryItemType.Average` boş hücreyi 0 sayar → ortalama `Custom` ile hesaplanır. `DateEdit` boş başlamaz: `EditValue = null` ver.
 - **Katmanlar:** ekran → servis (iş kuralları, ör. `KullaniciServisi`) → repository → veritabanı. İş kuralı ihlali `IsKuraliException`.
 
 ## Geliştirme planı (her adım ayrı commit)
@@ -153,7 +162,7 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 5. Veri setleri + DatasetAnalyzer hiyerarşisi + AnalyzerFactory: 5a Veri Setleri ekranı + `ornek-veriler/` ✅, 5b analizciler ✅
 6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama bağlantısı (WSL2, `qwen2.5:3b`): 6a kural tabanlı + Öneriler ekranı ✅, 6b LlmRecommender + Ollama ✅
 7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma: 7a Eğitim İşleri ekranı + durum makinesi ✅, 7b simülatör + canlı eğitim ekranı (ilerleme, loss grafiği) ✅, 7c Colab dışa aktarma (JSON/YAML + notebook) ✅
-8. Ana sayfa ve raporlar: 8a Ana Sayfa (özet kartları, grafikler, son işlemler) ✅, 8b Raporlar
+8. Ana sayfa ve raporlar: 8a Ana Sayfa (özet kartları, grafikler, son işlemler) ✅, 8b Raporlar ✅
 9. Arayüz cilalama:
    - Ribbon'da her ekrana özel eylemler (Yeni, Düzenle, Sil, Excel/PDF'e Aktar vb.) olsun ya da Ribbon sadeleştirilsin; boş alan kalmasın.
    - Şablondan kalan "Dosya" sekmesi kaldırılsın.

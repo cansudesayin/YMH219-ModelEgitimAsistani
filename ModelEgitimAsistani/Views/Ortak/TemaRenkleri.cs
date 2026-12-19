@@ -78,5 +78,9 @@ namespace ModelEgitimAsistani.Views.Ortak
         /// </summary>
         public static Rozet StratejiRozeti(Oneri oneri) =>
             new(oneri.StratejiEtiketi, oneri.Strateji == OneriStratejisi.YapayZeka ? Vurgu : Gri);
+
+        /// <summary>Yalnızca strateji bilinen yerler için (ör. rapor tablosu): kısa metin, dar sütuna sığsın.</summary>
+        public static Rozet StratejiRozeti(OneriStratejisi strateji) =>
+            strateji == OneriStratejisi.YapayZeka ? new("Yapay zekâ", Vurgu) : new("Kural tabanlı", Gri);
     }
 }

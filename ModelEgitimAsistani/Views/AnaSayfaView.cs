@@ -449,9 +449,6 @@ namespace ModelEgitimAsistani.Views
             gorunum.TotalLabel.Font = new Font(AppearanceObject.DefaultFont.FontFamily, piksel, FontStyle.Bold, GraphicsUnit.Pixel);
         }
 
-        /// <summary>"Qwen2.5-Coder-1.5B-Instruct" → "Qwen2.5-Coder-1.5B": eksende yer kazanmak için (ipucunda tam ad var).</summary>
-        static string KisaModelAdi(string ad) => ad.EndsWith("-Instruct", StringComparison.Ordinal) ? ad[..^"-Instruct".Length] : ad;
-
         /// <summary>Yatay çubuk grafiği (en çok önerilen modeller); en büyük üstte.</summary>
         static void CubukDoldur(ChartControl grafik, IReadOnlyList<GrafikDegeri> degerler)
         {
@@ -463,7 +460,7 @@ namespace ModelEgitimAsistani.Views
 
                 var seri = new Series("Öneri sayısı", ViewType.Bar) { ArgumentScaleType = ScaleType.Qualitative };
                 foreach (var d in degerler.Reverse())   // döndürülmüş grafikte ilk nokta en altta çizilir
-                    seri.Points.Add(new SeriesPoint(KisaModelAdi(d.Ad), d.Sayi) { ToolTipHint = $"{d.Ad}: {d.Sayi} öneri" });
+                    seri.Points.Add(new SeriesPoint(QwenModel.KisaAdi(d.Ad), d.Sayi) { ToolTipHint = $"{d.Ad}: {d.Sayi} öneri" });
                 var gorunum = (SideBySideBarSeriesView)seri.View;
                 gorunum.Color = TemaRenkleri.Vurgu;
                 gorunum.FillStyle.FillMode = FillMode.Solid;
