@@ -11,6 +11,7 @@ parametrelerini gerekçesiyle öneren, model eğitim süreçlerini yöneten bir 
 ## Özellikler
 
 - Kullanıcı girişi (şifreler hash'lenerek saklanır)
+- Ana sayfa: özet kartları, eğitim durumu / öneri yöntemi / model grafikleri ve son işlemler (canlı güncellenir)
 - Kullanıcı, proje, veri seti, model kataloğu, öneri ve eğitim işi kayıtları için ekleme, listeleme,
   güncelleme, silme ve raporlama (CRUD)
 - CSV / JSON / TXT veri setlerinin otomatik analizi
@@ -82,6 +83,18 @@ Bekleme süresini kısaltan önlemler (model CPU'da çalıştığında bir yanı
 - **Bekleme ekranı:** "Yapay zekâ düşünüyor…", geçen süre, üretilen token sayısı ve **İptal** düğmesi.
 - **Zaman aşımı (120 sn):** aşılırsa öneri kural tabanlı yöntemle yapılır; kartta turuncu bir notla açıkça yazılır.
 - Demoda hız için diğer ağır programları (tarayıcı, oyun başlatıcısı vb.) kapatmak işe yarar: model RAM'de çalışır.
+
+## Ana sayfa
+
+Girişten sonra ilk açılan ekran. Kullanıcı yalnızca kendi projelerine ait kayıtları, yönetici hepsini görür.
+
+- **Özet kartları:** Toplam Proje, Veri Seti (kaçı analiz edildi), Bekleyen Eğitim (kaçı çalışıyor), Tamamlanan Eğitim
+  (loss ortalama ne kadar düştü). Karta tıklayınca ilgili ekran açılır.
+- **Grafikler:** eğitim durumları (Bekliyor gri / Çalışıyor turuncu / Bitti yeşil), öneri yöntemleri
+  (yapay zekâ / kural tabanlı), en çok önerilen modeller.
+- **Son işlemler:** proje, veri seti, analiz, öneri, eğitim ve Colab aktarımları, "5 dk önce" gibi zamanlarla.
+  Satıra çift tıklayınca ilgili ekran açılır.
+- Eğitim sürerken kartlar ve grafikler kendiliğinden güncellenir.
 
 ## Örnek veri setleri
 

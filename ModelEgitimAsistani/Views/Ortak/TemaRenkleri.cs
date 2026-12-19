@@ -35,6 +35,21 @@ namespace ModelEgitimAsistani.Views.Ortak
             }
         }
 
+        /// <summary>Kart zemini: temanın pencere rengi (WXI'da beyaz).</summary>
+        public static Color KartZemini => TemaRengi("Window", Color.White);
+
+        /// <summary>Temanın ana yazı rengi.</summary>
+        public static Color Yazi => TemaRengi("WindowText", Color.FromArgb(0x1F, 0x29, 0x37));
+
+        /// <summary>İnce kenarlık (kartlar, paneller).</summary>
+        public static readonly Color Kenarlik = Color.FromArgb(0xE1, 0xE4, 0xE8);
+
+        static Color TemaRengi(string ad, Color yedek)
+        {
+            var renk = CommonSkins.GetSkin(UserLookAndFeel.Default).Colors.GetColor(ad);
+            return renk.IsEmpty || renk.A == 0 ? yedek : renk;
+        }
+
         // Beyaz yazı okunabilsin diye bilerek koyu tonlar seçildi.
         public static readonly Color Gri = Color.FromArgb(0x6B, 0x72, 0x80);
         public static readonly Color Turuncu = Color.FromArgb(0xD9, 0x77, 0x06);

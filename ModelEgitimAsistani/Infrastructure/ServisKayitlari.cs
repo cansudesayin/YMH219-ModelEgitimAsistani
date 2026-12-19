@@ -73,6 +73,9 @@ namespace ModelEgitimAsistani.Infrastructure
             services.AddSingleton<DisaAktarim.DisaAktarici, DisaAktarim.JsonDisaAktarici>();
             services.AddSingleton<DisaAktarim.DisaAktarici, DisaAktarim.YamlDisaAktarici>();
             services.AddSingleton<ColabDisaAktarmaServisi>();
+
+            services.AddSingleton<AnaSayfaServisi>();
+            services.AddTransient<AnaSayfaView>();
             return services;
         }
 

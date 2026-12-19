@@ -135,6 +135,9 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
   kullanıcının gerçek klasörüne yazılır (OneDrive boş klasörleri kilitler, silinemez). Servisi doğrudan test klasörüyle çağır.
 - **LayoutControl başlığı:** DevExpress bazı kontrollerde (ilerleme çubuğu, grafik, onay kutusu) başlığı kendiliğinden gizler,
   boş başlıkta "Item" yazabilir → `TextVisible`'ı açıkça ver (`Basliksiz()`).
+- **Ana sayfa:** `AnaSayfaServisi` diğer servislerin `ListeleAsync`'ini kullanır (yetki tek yerde); son işlemler tarih
+  alanlarından türetilir (günlük tablosu yok). Ekranlar arası geçiş `IEkranGezgini` (`FindForm() as IEkranGezgini`).
+  `OzetKarti` kendi çizilir; `KartIzgarasi` içine konan kontrollere `Dock = Fill` ver. Grafik diyagramı ayarları `EndInit` SONRASI.
 - **Katmanlar:** ekran → servis (iş kuralları, ör. `KullaniciServisi`) → repository → veritabanı. İş kuralı ihlali `IsKuraliException`.
 
 ## Geliştirme planı (her adım ayrı commit)
@@ -145,9 +148,15 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 5. Veri setleri + DatasetAnalyzer hiyerarşisi + AnalyzerFactory: 5a Veri Setleri ekranı + `ornek-veriler/` ✅, 5b analizciler ✅
 6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama bağlantısı (WSL2, `qwen2.5:3b`): 6a kural tabanlı + Öneriler ekranı ✅, 6b LlmRecommender + Ollama ✅
 7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma: 7a Eğitim İşleri ekranı + durum makinesi ✅, 7b simülatör + canlı eğitim ekranı (ilerleme, loss grafiği) ✅, 7c Colab dışa aktarma (JSON/YAML + notebook) ✅
-8. Ana sayfa ve raporlar
-9. Birim testleri (xUnit)
-10. UML, README, son düzenlemeler
+8. Ana sayfa ve raporlar: 8a Ana Sayfa (özet kartları, grafikler, son işlemler) ✅, 8b Raporlar
+9. Arayüz cilalama:
+   - Ribbon'da her ekrana özel eylemler (Yeni, Düzenle, Sil, Excel/PDF'e Aktar vb.) olsun ya da Ribbon sadeleştirilsin; boş alan kalmasın.
+   - Şablondan kalan "Dosya" sekmesi kaldırılsın.
+   - Uygulamaya logo/simge (pencere, görev çubuğu, giriş ekranı).
+   - Giriş ekranı daha çekici olsun (logo, vurgu rengi).
+   - Listelerde kesik sütun başlıkları ve hücreler düzeltilsin.
+10. Birim testleri (xUnit)
+11. UML, README, son düzenlemeler
 
 ## Çalışma kuralları
 - **Dosya sistemi sınırı (KESİN):** Proje klasörü (`D:\dev\YMH219-ModelEgitimAsistani`) ve kendi geçici test klasörlerin

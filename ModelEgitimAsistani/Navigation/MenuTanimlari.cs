@@ -10,7 +10,7 @@
 
         public static IReadOnlyList<MenuOgesi> Tumu { get; } =
         [
-            new("Genel",            "Ana Sayfa",      Ikon + "bo_dashboard.svg"),
+            new("Genel",            "Ana Sayfa",      Ikon + "bo_dashboard.svg", typeof(Views.AnaSayfaView)),
 
             new("Tanımlar",         "Kullanıcılar",   Ikon + "bo_user.svg",    typeof(Views.KullanicilarView), YalnizcaYonetici: true),
             new("Tanımlar",         "Model Kataloğu", Ikon + "bo_product.svg", typeof(Views.ModelKatalogView)),

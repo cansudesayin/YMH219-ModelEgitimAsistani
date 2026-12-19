@@ -810,3 +810,43 @@ yerel makinede çalıştırılamadı; Colab'da denenmeli.
   seçilen klasörün gerçek yolunu döndürür. Son seçilen klasör hatırlanır (yoksa Belgeler'den başlar).
 - **Test:** pencerenin açıldığı, Türkçe olduğu ve test klasöründen başladığı doğrulandı; pencere İptal ile kapatıldı
   (kullanıcı klasörlerine hiçbir şey yazılmadı; Belgeler/Masaüstü içeriği öncesi-sonrası karşılaştırıldı).
+
+## Adım 8a — Ana Sayfa (gösterge paneli)
+
+### Eklenen sınıflar
+| Sınıf | Görev |
+|---|---|
+| `Services/AnaSayfaServisi` | Ana sayfa verisini tek seferde hazırlar (`AnaSayfaOzeti`); son işlemleri tarih alanlarından çıkarır, göreli zaman metni |
+| `AnaSayfaOzeti`, `SonIslem`, `GrafikDegeri` (record) | Ekrana giden değiştirilemez veri; hesaplanan özellikler (`ToplamEgitim`, `HicVeriYok`) |
+| `Views/AnaSayfaView` | Karşılama başlığı, 4 özet kartı, 3 grafik (2 halka, 1 yatay çubuk), son işlemler listesi |
+| `Views/Ortak/OzetKarti` | Kendi çizilen, tıklanabilir özet kartı (simge, başlık, büyük değer, alt bilgi) |
+| `Navigation/IEkranGezgini` | Ekranın, ana pencereyi tanımadan başka ekrana geçmesi için arayüz; `AccordionShellForm` uygular |
+
+### Kullanılan OOP kavramları
+- **Bileşim (composition) ve tek sorumluluk:** `AnaSayfaServisi` kendi sorgusunu yazmaz; `ProjeServisi`, `VeriSetiServisi`,
+  `OneriServisi`, `EgitimServisi`'nin listeleme metotlarını kullanır. Yetki kuralı (kullanıcı yalnızca kendi kayıtları) tek yerde kalır.
+- **Arayüz / gevşek bağlılık:** `IEkranGezgini`. Ana sayfa "Veri Setleri ekranını aç" der, bunu kimin nasıl yaptığını bilmez.
+  Testte ana pencere yerine aynı arayüzü uygulayan basit bir test penceresi kullanıldı.
+- **Kalıtım ve metot ezme (override):** `OzetKarti : Control` — `OnPaint`, `OnMouseEnter/Leave`, `Dispose` ezildi.
+- **Kapsülleme:** kartın değeri yalnızca `Guncelle(...)` ile değişir; çizim ayrıntıları (simge önbelleği, yuvarlak köşe) içeride.
+- **Değiştirilemez veri (record):** ekran yalnızca hazır özeti gösterir, hesap yapmaz.
+- **Gözlemci (Observer):** `EgitimYoneticisi` olayları; ana sayfa yalnızca "değişti" bayrağı koyar, arayüz zamanlayıcısı
+  en fazla saniyede bir yeniler (arka plan iş parçacığından arayüze dokunulmaz). Kapanırken abonelikten çıkılır.
+
+### Tasarım kararları
+- Ayrı bir "işlem günlüğü" tablosu eklenmedi: son işlemler mevcut tarih alanlarından (oluşturma, analiz, başlangıç, bitiş,
+  dışa aktarma) türetildi. Şema değişmedi.
+- Kart renkleri tek vurgu rengi kuralına uyar; durum renkleri (gri/turuncu/yeşil) yalnızca eğitim durumları için.
+- Göreli zamanlar ("5 dk önce") eskimesin diye ekran dakikada bir kendini yeniler.
+
+### Karşılaşılan zorluklar
+- Kartlar `TableLayoutPanel` hücresine yerleşmiyordu (boyut 0) → `Dock = Fill`.
+- Başlıktaki HTML `<br>` alt satıra geçmiyordu → `LabelControl`'de sözcük kaydırma açılmalı.
+- Çubuk grafiğin diyagramı (yatay çevirme, eksenler) seri eklenmeden yoktur → ayarlar `EndInit` sonrasına alındı.
+- Tek dilimli halkada dilim kenarlığı gereksiz bir "dikiş" çizgisi çiziyordu → tek dilimde kenarlık kapalı.
+
+### Denenenler (%125 ölçek)
+Boş veritabanı (yönlendirici mesajlar), dolu veritabanı (4 proje, 5 veri seti, 5 öneri, 5 eğitim işi), yönetici ve normal
+kullanıcı (yalnızca kendi kayıtları), küçük pencere, canlı eğitim (turuncu dilim ve "Çalışıyor" satırı geldi, bitince yeşile
+döndü), kart tıklaması ve çift tıklama ile gezinme, gerçek ana pencerede ilk ekranın Ana Sayfa olması, yetkisi olmayan
+ekrana (Kullanıcılar) gidilmemesi.

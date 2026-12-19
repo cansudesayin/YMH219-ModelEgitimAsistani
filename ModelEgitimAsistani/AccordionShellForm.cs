@@ -19,7 +19,7 @@ namespace ModelEgitimAsistani
     /// Ana pencere (kabuk). Solda Accordion menü, sağda seçilen ekranı gösteren NavigationFrame bulunur.
     /// Menü öğeleri <see cref="MenuTanimlari"/> listesinden kodla oluşturulur.
     /// </summary>
-    public partial class AccordionShellForm : DevExpress.XtraBars.Ribbon.RibbonForm
+    public partial class AccordionShellForm : DevExpress.XtraBars.Ribbon.RibbonForm, IEkranGezgini
     {
         // Tasarımcı (Visual Studio Designer) parametresiz yapıcıya ihtiyaç duyar.
         AccordionShellForm()
@@ -133,6 +133,19 @@ namespace ModelEgitimAsistani
             if (e.Element?.Tag is not MenuOgesi oge)
                 return;
             viewNavigationFrame.SelectedPage = (NavigationPage)viewNavigationFrame.Pages.First(p => Equals(p.Tag, oge));
+        }
+
+        /// <summary>
+        /// <see cref="IEkranGezgini"/>: menüde ekranı seçer (ör. ana sayfadaki karta tıklanınca). Menü seçimi değişince
+        /// sayfa da değişir; böylece menü ile ekran her zaman uyumlu kalır.
+        /// </summary>
+        public bool EkranaGit(Type gorunumTipi)
+        {
+            var eleman = navigationAccordion.Elements.SelectMany(g => g.Elements)
+                .FirstOrDefault(x => x.Tag is MenuOgesi m && m.GorunumTipi == gorunumTipi);
+            if (eleman is null) return false;   // menüde yok (ör. yetki)
+            navigationAccordion.SelectElement(eleman);
+            return true;
         }
 
         /// <summary>
