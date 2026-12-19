@@ -131,6 +131,7 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
   DI satırı. Notebook ayarları gömer; Python hücreleri `const` ham metin (CRLF → `\n`'e çevrilir).
 - **Klasör seçme:** Windows'un standart `FolderBrowserDialog`'u kullanılır (DevExpress `XtraFolderBrowserDialog` yeniden
   adlandırılan yeni klasörde eski yolu döndürüyordu). Testte pencere başlığından bulunur ve WM_CLOSE (İptal) ile kapatılır.
+- **Test veritabanları** yalnızca scratchpad'e yazılır (`Path.GetTempPath()` kökü DEĞİL). Düzenek derlenemezse eski exe'yi ÇALIŞTIRMA.
 - **Test uyarısı:** klasör/dosya seçme penceresini testte ONAYLAMA: scratchpad yolu açılamazsa pencere Masaüstü'ne düşer ve
   kullanıcının gerçek klasörüne yazılır (OneDrive boş klasörleri kilitler, silinemez). Servisi doğrudan test klasörüyle çağır.
 - **LayoutControl başlığı:** DevExpress bazı kontrollerde (ilerleme çubuğu, grafik, onay kutusu) başlığı kendiliğinden gizler,
@@ -138,6 +139,10 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 - **Ana sayfa:** `AnaSayfaServisi` diğer servislerin `ListeleAsync`'ini kullanır (yetki tek yerde); son işlemler tarih
   alanlarından türetilir (günlük tablosu yok). Ekranlar arası geçiş `IEkranGezgini` (`FindForm() as IEkranGezgini`).
   `OzetKarti` kendi çizilir; `KartIzgarasi` içine konan kontrollere `Dock = Fill` ver. Grafik diyagramı ayarları `EndInit` SONRASI.
+  Ana sayfa DUYARLI yerleşimdir (`AnaSayfaView.Yerlesim`): kartlar 4 / 2x2 / 1, grafikler 3 / 2+1 / 1 sütun, en küçük boyutlar
+  sabit; sığmazsa `XtraScrollableControl` dikey kayar. Yeni ekran/pencere testini küçük, orta ve tam ekranda yap.
+- **Gezinme geçmişi:** `GezinmeGecmisi<T>` (iki yığın) + `AccordionShellForm.Gezinme.cs` (partial): şeritte Geri/İleri,
+  Alt+Sol/Sağ, fare yan tuşları ve touchpad yatay kaydırma (`IMessageFilter`), WM_APPCOMMAND. Ana pencerenin en küçük boyutu orada.
 - **Katmanlar:** ekran → servis (iş kuralları, ör. `KullaniciServisi`) → repository → veritabanı. İş kuralı ihlali `IsKuraliException`.
 
 ## Geliştirme planı (her adım ayrı commit)

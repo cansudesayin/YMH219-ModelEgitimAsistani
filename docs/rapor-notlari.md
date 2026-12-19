@@ -850,3 +850,31 @@ Boş veritabanı (yönlendirici mesajlar), dolu veritabanı (4 proje, 5 veri set
 kullanıcı (yalnızca kendi kayıtları), küçük pencere, canlı eğitim (turuncu dilim ve "Çalışıyor" satırı geldi, bitince yeşile
 döndü), kart tıklaması ve çift tıklama ile gezinme, gerçek ana pencerede ilk ekranın Ana Sayfa olması, yetkisi olmayan
 ekrana (Kullanıcılar) gidilmemesi.
+
+### 8a kontrol düzeltmeleri
+Kullanıcının bildirdiği: küçük pencerede kart başlıkları kesiliyor, "Öneri yöntemleri" halkası çöküyor, zaman sütunu kesiliyor.
+
+| Düzeltme | Nasıl |
+|---|---|
+| Duyarlı yerleşim | `TableLayoutPanel` yerine `Yerlesim()`: genişliğe göre kartlar 4 / 2x2 / 1, grafikler 3 / 2+1 / 1 sütun. Grafiklerin ve listenin en küçük boyutu var; sığmazsa sayfa (`XtraScrollableControl`) dikey kayar |
+| Kart başlığı kesilmez | `OzetKarti.EnKucukGenislik` başlığı ölçer; yerleşim bundan dar kart yapmaz. Alt bilgi gerekirse 2 satıra kayar; başlıklar tüm kartlarda aynı hizada |
+| Halka ortası yazısı | Grafik boyutu değişince deliğin çapına göre yazı boyutu hesaplanır (`MerkezYazisiniOlcekle`); açıklama (legend) grafiğin en fazla %30'unu kaplar |
+| Model adları | Eksende kısa ad ("Qwen2.5-1.5B"), ipucunda tam ad; etiket gizlenmesi kapalı |
+| Zaman sütunu | En uzun biçime ("14.12.2026 15:00") göre ölçülmüş sabit genişlik |
+| Ana pencere en küçük boyutu | 1000x660 (mantıksal; %125'te 1250x825) |
+| Gezinme geçmişi | `GezinmeGecmisi<T>` + şeritte Geri/İleri, Alt+Sol/Sağ, fare yan tuşları, touchpad yatay kaydırma, klavyenin tarayıcı tuşları |
+
+**OOP:** `GezinmeGecmisi<T>` GENERIC ve arayüzden bağımsız (iki `Stack<T>`, kapsülleme: yalnızca `Git/Geri/Ileri` ile değişir,
+`Degisti` olayı). Ana pencere `partial` sınıfla iki dosyaya bölündü (gezinme ayrı dosyada) ve `IMessageFilter` arayüzünü uygular:
+fare mesajları hangi alt kontrolün üzerinde olursa olsun önce pencereye gelir. Tasarım kararı: menü, kart ve çift tıklama hepsi menü
+seçimine dönüştüğü için geçmiş TEK noktada (menü seçimi değişince) tutulur.
+
+**Zorluklar:** başlık metni sonradan geldiği için yüksekliği eski kalıyordu (veri gelince yerleşim yeniden hesaplanıyor); kaydırma
+çubuğu çıkınca genişlik değişiyor (yerleşim bir kez daha hesaplanıyor). Dokunmatik yüzey çok sayıda küçük yatay kaydırma mesajı
+üretir: değerler biriktirilip eşik aşılınca TEK gezinme yapılır, hareket bitene kadar yenisi yapılmaz.
+
+**Denenenler (%125):** 420, 700, 1000, 1290 mantıksal piksel genişlik ve gerçek ana pencere (en küçük boyut ve tam ekran).
+Geçmiş sınıfı: geri/ileri, aynı yere tekrar gitme, yeni gidişte ileri yığınının silinmesi, sınır. Ana pencerede: kart → Veri Setleri,
+Alt+Sol/Sağ, fare yan tuşları (WM_XBUTTONUP), touchpad (WM_MOUSEHWHEEL; eşik altı kaydırma gezinmez), tarayıcı tuşu
+(WM_APPCOMMAND), şerit düğmeleri ve ipuçları, grafik üzerinde fare tekerleğiyle sayfanın kayması. Gerçek dokunmatik yüzeyle
+deneme yapılamadı (mesajlar programla gönderildi).

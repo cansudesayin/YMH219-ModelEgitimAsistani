@@ -39,6 +39,7 @@ namespace ModelEgitimAsistani
             MenuyuOlustur();
             OturumGrubunuHazirla();
             YapayZekaGrubunuHazirla();
+            GezinmeyiHazirla();
             FormClosing += KapanirkenEgitimleriDurdur;
         }
 
@@ -132,6 +133,7 @@ namespace ModelEgitimAsistani
         {
             if (e.Element?.Tag is not MenuOgesi oge)
                 return;
+            GecmiseEkle(oge);
             viewNavigationFrame.SelectedPage = (NavigationPage)viewNavigationFrame.Pages.First(p => Equals(p.Tag, oge));
         }
 

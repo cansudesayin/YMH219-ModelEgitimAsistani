@@ -30,16 +30,26 @@ namespace ModelEgitimAsistani.Views
         readonly AnaSayfaServisi servis;
         readonly EgitimYoneticisi yonetici;
 
-        readonly LabelControl _baslik = new() { AllowHtmlString = true, AutoSizeMode = LabelAutoSizeMode.None, Dock = DockStyle.Fill };
+        /// <summary>Tüm içerik bu kaydırılabilir sayfanın içindedir: pencere küçükse ezilmek yerine dikey kaydırılır.</summary>
+        readonly XtraScrollableControl _sayfa = new() { Dock = DockStyle.Fill };
+        readonly LabelControl _baslik = new() { AllowHtmlString = true, AutoSizeMode = LabelAutoSizeMode.Vertical };
         readonly OzetKarti _kartProje = new("Toplam Proje", "svgimages/business objects/bo_folder.svg");
         readonly OzetKarti _kartVeri = new("Veri Seti", "svgimages/dashboards/newdatasource.svg");
         readonly OzetKarti _kartBekleyen = new("Bekleyen Eğitim", "svgimages/icon builder/actions_clock.svg");
         readonly OzetKarti _kartBiten = new("Tamamlanan Eğitim", "svgimages/icon builder/actions_checkcircled.svg");
+        readonly OzetKarti[] _kartlar;
         readonly ChartControl _durumGrafigi = new();
         readonly ChartControl _yontemGrafigi = new();
         readonly ChartControl _modelGrafigi = new();
-        readonly GridControl _tablo = new() { Dock = DockStyle.Fill };
+        readonly GroupControl _durumPaneli, _yontemPaneli, _modelPaneli, _islemPaneli;
+        readonly GridControl _tablo = new();
         readonly GridView _gorunum;
+
+        // ---- Yerleşim ölçüleri (mantıksal piksel; LogicalToDeviceUnits ile %125 ekrana büyütülür)
+        const int Kenar = 24, Ust = 16, Alt = 20, Bosluk = 16;
+        const int KartYuksekligi = 108;
+        const int GrafikEnKucukGenislik = 300, GrafikEnKucukYukseklik = 260;
+        const int ListeEnKucukYukseklik = 230;
 
         /// <summary>Yönetici olayı gelince işaretlenir; zamanlayıcı en fazla saniyede bir yeniler (ana sayfa için yeterli).</summary>
         readonly System.Windows.Forms.Timer _zamanlayici = new() { Interval = 1000 };
@@ -54,50 +64,33 @@ namespace ModelEgitimAsistani.Views
         {
             this.servis = servis;
             this.yonetici = yonetici;
-            Padding = new Padding(LogicalToDeviceUnits(24), LogicalToDeviceUnits(16), LogicalToDeviceUnits(24), LogicalToDeviceUnits(20));
-
-            var duzen = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Margin = Padding.Empty };
-            duzen.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(64)));    // başlık
-            duzen.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(124)));   // kartlar
-            duzen.RowStyles.Add(new RowStyle(SizeType.Percent, 54));                           // grafikler
-            duzen.RowStyles.Add(new RowStyle(SizeType.Percent, 46));                           // son işlemler
-            Controls.Add(duzen);
+            Controls.Add(_sayfa);
 
             _baslik.Appearance.TextOptions.WordWrap = WordWrap.Wrap;   // HTML'deki <br> ancak sözcük kaydırma açıkken alt satıra geçer
-            _baslik.Appearance.TextOptions.VAlignment = VertAlignment.Top;
-            duzen.Controls.Add(_baslik, 0, 0);
+            _sayfa.Controls.Add(_baslik);
 
             // ---- Kartlar: tıklanınca ilgili ekran
+            _kartlar = [_kartProje, _kartVeri, _kartBekleyen, _kartBiten];
             KartBagla(_kartProje, typeof(ProjelerView));
             KartBagla(_kartVeri, typeof(VeriSetleriView));
             KartBagla(_kartBekleyen, typeof(EgitimIsleriView));
             KartBagla(_kartBiten, typeof(EgitimIsleriView));
-            foreach (var k in new[] { _kartProje, _kartVeri, _kartBekleyen, _kartBiten }) k.Dock = DockStyle.Fill;
-            var kartlar = KartIzgarasi(this, 4, [_kartProje, _kartVeri, _kartBekleyen, _kartBiten], bosluk: 16);
-            kartlar.Dock = DockStyle.Fill;
-            kartlar.Margin = new Padding(0, 0, 0, LogicalToDeviceUnits(16));
-            duzen.Controls.Add(kartlar, 0, 1);
+            _sayfa.Controls.AddRange(_kartlar);
 
             // ---- Grafikler
             HalkaGrafigiHazirla(_durumGrafigi, "Henüz eğitim işi yok.");
             HalkaGrafigiHazirla(_yontemGrafigi, "Henüz öneri yok.");
             CubukGrafigiHazirla(_modelGrafigi);
-            var grafikler = KartIzgarasi(this, 3,
-            [
-                Panel("Eğitim durumları", _durumGrafigi),
-                Panel("Öneri yöntemleri", _yontemGrafigi),
-                Panel("En çok önerilen modeller", _modelGrafigi),
-            ], bosluk: 16);
-            grafikler.Dock = DockStyle.Fill;
-            grafikler.Margin = new Padding(0, 0, 0, LogicalToDeviceUnits(16));
-            duzen.Controls.Add(grafikler, 0, 2);
+            _durumPaneli = Panel("Eğitim durumları", _durumGrafigi);
+            _yontemPaneli = Panel("Öneri yöntemleri", _yontemGrafigi);
+            _modelPaneli = Panel("En çok önerilen modeller", _modelGrafigi);
 
             // ---- Son işlemler
             _gorunum = SonIslemlerTablosunuHazirla();
-            var sonIslemler = Panel("Son işlemler", _tablo);
-            sonIslemler.Dock = DockStyle.Fill;
-            sonIslemler.Margin = Padding.Empty;
-            duzen.Controls.Add(sonIslemler, 0, 3);
+            _islemPaneli = Panel("Son işlemler", _tablo);
+            _sayfa.Controls.AddRange([_durumPaneli, _yontemPaneli, _modelPaneli, _islemPaneli]);
+
+            _sayfa.ClientSizeChanged += (_, _) => Yerlesim();
 
             // ---- Yenileme: görünür olunca, eğitim olaylarında ve göreli zamanlar ("5 dk önce") eskimesin diye dakikada bir
             yonetici.Ilerledi += YoneticiOlayi;
@@ -108,8 +101,102 @@ namespace ModelEgitimAsistani.Views
                 await YenileAsync();
             };
             VisibleChanged += async (_, _) => { if (Visible) { _degisti = true; await YenileAsync(); } };
-            HandleCreated += (_, _) => _zamanlayici.Start();
+            HandleCreated += (_, _) => { Yerlesim(); _zamanlayici.Start(); };
         }
+
+        // ------------------------------------------------------------ duyarlı yerleşim
+
+        int _yerlesimDerinligi;
+
+        /// <summary>
+        /// Duyarlı (responsive) yerleşim: her boyut değişiminde kontrollerin yeri hesaplanır.
+        ///  - Kartlar: 4 yan yana sığıyorsa 4, yoksa 2x2, çok darsa alt alta. Kart başlığı hiçbir zaman kesilmez
+        ///    (<see cref="OzetKarti.EnKucukGenislik"/>'ten dar kart yapılmaz).
+        ///  - Grafikler: 3 yan yana; sığmazsa iki halka yan yana + model grafiği altta; o da sığmazsa alt alta.
+        ///    Grafikler en küçük boyutun altına inmez.
+        ///  - Son işlemler kalan yüksekliği doldurur. Hepsi sığmazsa sayfa dikey kaydırılır (AutoScrollMinSize).
+        /// </summary>
+        void Yerlesim()
+        {
+            if (!IsHandleCreated || _yerlesimDerinligi > 2) return;
+            _yerlesimDerinligi++;
+            try
+            {
+                int Px(int v) => LogicalToDeviceUnits(v);
+                var bosluk = Px(Bosluk);
+                var sayfaGenisligi = _sayfa.ClientSize.Width;
+                var sayfaYuksekligi = _sayfa.ClientSize.Height;
+                var x0 = Px(Kenar);
+                var w = Math.Max(Px(200), sayfaGenisligi - 2 * x0);
+                var kaydirma = _sayfa.AutoScrollPosition.Y;   // sayfa kaydırılmışsa negatif
+                var y = Px(Ust);
+
+                // Başlık: genişlik verilir, yüksekliği metne göre kendisi hesaplar (dar pencerede 2-3 satır olabilir).
+                _baslik.Width = w;
+                _baslik.Location = new Point(x0, y + kaydirma);
+                y += _baslik.Height + bosluk;
+
+                // Kartlar
+                var kartSutun = SutunSayisi(w, _kartlar.Max(k => k.EnKucukGenislik), bosluk, 4, 2, 1);
+                var kartGenisligi = (w - (kartSutun - 1) * bosluk) / kartSutun;
+                var kartYuksekligi = Px(KartYuksekligi);
+                for (var i = 0; i < _kartlar.Length; i++)
+                    _kartlar[i].Bounds = new Rectangle(x0 + i % kartSutun * (kartGenisligi + bosluk),
+                        y + i / kartSutun * (kartYuksekligi + bosluk) + kaydirma, kartGenisligi, kartYuksekligi);
+                y += (_kartlar.Length + kartSutun - 1) / kartSutun * (kartYuksekligi + bosluk);
+
+                // Grafikler
+                var grafikSutun = SutunSayisi(w, Px(GrafikEnKucukGenislik), bosluk, 3, 2, 1);
+                int grafikYuksekligi;
+                if (grafikSutun == 3)
+                {
+                    // Tek satır: kalan yüksekliğin yarısından biraz fazlası (liste için en az yer bırakarak), en az alt sınır.
+                    var kalan = sayfaYuksekligi - y - bosluk - Px(ListeEnKucukYukseklik) - Px(Alt);
+                    grafikYuksekligi = Math.Max(Px(GrafikEnKucukYukseklik), Math.Min(kalan, (sayfaYuksekligi - y) * 55 / 100));
+                    var gw = (w - 2 * bosluk) / 3;
+                    _durumPaneli.Bounds = new Rectangle(x0, y + kaydirma, gw, grafikYuksekligi);
+                    _yontemPaneli.Bounds = new Rectangle(x0 + gw + bosluk, y + kaydirma, gw, grafikYuksekligi);
+                    _modelPaneli.Bounds = new Rectangle(x0 + 2 * (gw + bosluk), y + kaydirma, w - 2 * (gw + bosluk), grafikYuksekligi);
+                    y += grafikYuksekligi + bosluk;
+                }
+                else
+                {
+                    grafikYuksekligi = Px(GrafikEnKucukYukseklik + 20);
+                    var gw = grafikSutun == 2 ? (w - bosluk) / 2 : w;
+                    _durumPaneli.Bounds = new Rectangle(x0, y + kaydirma, gw, grafikYuksekligi);
+                    if (grafikSutun == 2)
+                        _yontemPaneli.Bounds = new Rectangle(x0 + gw + bosluk, y + kaydirma, w - gw - bosluk, grafikYuksekligi);
+                    else
+                    {
+                        y += grafikYuksekligi + bosluk;
+                        _yontemPaneli.Bounds = new Rectangle(x0, y + kaydirma, w, grafikYuksekligi);
+                    }
+                    y += grafikYuksekligi + bosluk;
+                    _modelPaneli.Bounds = new Rectangle(x0, y + kaydirma, w, grafikYuksekligi);
+                    y += grafikYuksekligi + bosluk;
+                }
+
+                // Son işlemler: kalan yeri doldurur ama en az alt sınır kadar
+                var listeYuksekligi = Math.Max(Px(ListeEnKucukYukseklik), sayfaYuksekligi - y - Px(Alt));
+                _islemPaneli.Bounds = new Rectangle(x0, y + kaydirma, w, listeYuksekligi);
+                y += listeYuksekligi + Px(Alt);
+
+                // İçerik sayfadan uzunsa dikey kaydırma çubuğu çıkar (genişlik 0: yatay kaydırma hiç olmaz).
+                _sayfa.AutoScrollMinSize = new Size(0, y);
+
+                // Kaydırma çubuğu çıktı/kalktıysa kullanılabilir genişlik değişti: bir kez daha hesapla.
+                if (_sayfa.ClientSize.Width != sayfaGenisligi || _sayfa.ClientSize.Height != sayfaYuksekligi)
+                    Yerlesim();
+            }
+            finally
+            {
+                _yerlesimDerinligi--;
+            }
+        }
+
+        /// <summary>Seçeneklerden (ör. 4, 2, 1) genişliğe sığan EN BÜYÜK sütun sayısı; hiçbiri sığmazsa sonuncusu.</summary>
+        static int SutunSayisi(int genislik, int enKucuk, int bosluk, params int[] secenekler) =>
+            secenekler.FirstOrDefault(n => n * enKucuk + (n - 1) * bosluk <= genislik, secenekler[^1]);
 
         void YoneticiOlayi(object? sender, EventArgs e) => _degisti = true;   // arka plan iş parçacığı: yalnızca bayrak
 
@@ -133,7 +220,7 @@ namespace ModelEgitimAsistani.Views
         /// <summary>Başlıklı, ince kenarlıklı panel (grafik ve liste için).</summary>
         GroupControl Panel(string baslik, Control icerik)
         {
-            var panel = new GroupControl { Text = baslik, Dock = DockStyle.Fill };
+            var panel = new GroupControl { Text = baslik };
             panel.AppearanceCaption.Font = new Font(AppearanceObject.DefaultFont.FontFamily, AppearanceObject.DefaultFont.Size + 1f, FontStyle.Bold);
             icerik.Dock = DockStyle.Fill;
             panel.Controls.Add(icerik);
@@ -151,7 +238,7 @@ namespace ModelEgitimAsistani.Views
             grafik.SelectionMode = ElementSelectionMode.None;
         }
 
-        static void HalkaGrafigiHazirla(ChartControl grafik, string bosMetin)
+        void HalkaGrafigiHazirla(ChartControl grafik, string bosMetin)
         {
             GrafikOrtak(grafik, bosMetin);
             grafik.Legend.Visibility = DefaultBoolean.True;
@@ -160,6 +247,8 @@ namespace ModelEgitimAsistani.Views
             grafik.Legend.Direction = LegendDirection.LeftToRight;
             grafik.Legend.Border.Visibility = DefaultBoolean.False;
             grafik.Legend.BackColor = Color.Transparent;
+            grafik.Legend.MaxVerticalPercentage = 30;   // açıklama (legend) grafiği ezmesin; sığmazsa kendisi kısalır
+            grafik.SizeChanged += (_, _) => MerkezYazisiniOlcekle(grafik);
         }
 
         static void CubukGrafigiHazirla(ChartControl grafik)
@@ -188,7 +277,9 @@ namespace ModelEgitimAsistani.Views
             g.RowHeight = LogicalToDeviceUnits(30);
 
             var zaman = g.Columns.AddVisible(nameof(Satir.Zaman), "Zaman");
-            zaman.Width = 70;
+            // Zaman sütunu en uzun biçime ("14.12.2026 15:00") göre sabit genişlikte: hiçbir boyutta kesilmez.
+            zaman.OptionsColumn.FixedWidth = true;
+            zaman.Width = TextRenderer.MeasureText("00.00.0000 00:00", AppearanceObject.DefaultFont).Width + LogicalToDeviceUnits(20);
             zaman.AppearanceCell.ForeColor = TemaRenkleri.Gri;
             var tur = g.Columns.AddVisible(nameof(Satir.Tur), "İşlem");
             tur.OptionsColumn.FixedWidth = true;
@@ -295,6 +386,8 @@ namespace ModelEgitimAsistani.Views
             ]);
             CubukDoldur(_modelGrafigi, o.ModelDagilimi);
 
+            Yerlesim();   // başlık metni değişti: yüksekliği (1-3 satır) değişmiş olabilir
+
             // ---- Son işlemler (seçim korunur)
             var secili = _gorunum.FocusedRowHandle;
             _tablo.DataSource = o.SonIslemler.Select(s => new Satir(AnaSayfaServisi.GoreceZaman(s.Zaman), s.Tur, s.Aciklama)).ToList();
@@ -302,7 +395,7 @@ namespace ModelEgitimAsistani.Views
         }
 
         /// <summary>Halka (doughnut) grafiği: sıfır olan dilim çizilmez; ortada toplam yazar. Hepsi sıfırsa boş metin görünür.</summary>
-        static void HalkaDoldur(ChartControl grafik, string birim, (string Ad, int Sayi, Color Renk)[] dilimler)
+        void HalkaDoldur(ChartControl grafik, string birim, (string Ad, int Sayi, Color Renk)[] dilimler)
         {
             grafik.BeginInit();
             try
@@ -329,7 +422,6 @@ namespace ModelEgitimAsistani.Views
                 gorunum.HoleRadiusPercent = 58;
                 gorunum.TotalLabel.Visible = true;
                 gorunum.TotalLabel.TextPattern = "{TV}\n" + birim;
-                gorunum.TotalLabel.Font = new Font(AppearanceObject.DefaultFont.FontFamily, AppearanceObject.DefaultFont.Size * 1.6f, FontStyle.Bold);
                 gorunum.TotalLabel.TextColor = TemaRenkleri.Yazi;
                 // Dilimler arasında ince zemin rengi çizgi; tek dilimde gereksiz bir "dikiş" çizgisi olurdu.
                 gorunum.Border.Visibility = seri.Points.Count > 1 ? DefaultBoolean.True : DefaultBoolean.False;
@@ -341,7 +433,24 @@ namespace ModelEgitimAsistani.Views
             {
                 grafik.EndInit();
             }
+            MerkezYazisiniOlcekle(grafik);
         }
+
+        /// <summary>
+        /// Halkanın ortasındaki toplam yazısı halkanın boyutuyla orantılı olsun (küçük grafikte taşmasın, büyükte kaybolmasın).
+        /// Halkanın çapı grafiğin kısa kenarından (alttaki açıklama payı düşülerek) tahmin edilir; yazı deliğe iki satır sığacak boyda.
+        /// </summary>
+        void MerkezYazisiniOlcekle(ChartControl grafik)
+        {
+            if (grafik.Series.Count == 0 || grafik.Series[0].View is not DoughnutSeriesView gorunum) return;
+            var cap = Math.Min(grafik.Width, grafik.Height - LogicalToDeviceUnits(40)) * 0.85;
+            var delik = cap * gorunum.HoleRadiusPercent / 100.0;
+            var piksel = (float)Math.Clamp(delik / 4.4, LogicalToDeviceUnits(9), LogicalToDeviceUnits(26));
+            gorunum.TotalLabel.Font = new Font(AppearanceObject.DefaultFont.FontFamily, piksel, FontStyle.Bold, GraphicsUnit.Pixel);
+        }
+
+        /// <summary>"Qwen2.5-Coder-1.5B-Instruct" → "Qwen2.5-Coder-1.5B": eksende yer kazanmak için (ipucunda tam ad var).</summary>
+        static string KisaModelAdi(string ad) => ad.EndsWith("-Instruct", StringComparison.Ordinal) ? ad[..^"-Instruct".Length] : ad;
 
         /// <summary>Yatay çubuk grafiği (en çok önerilen modeller); en büyük üstte.</summary>
         static void CubukDoldur(ChartControl grafik, IReadOnlyList<GrafikDegeri> degerler)
@@ -354,7 +463,7 @@ namespace ModelEgitimAsistani.Views
 
                 var seri = new Series("Öneri sayısı", ViewType.Bar) { ArgumentScaleType = ScaleType.Qualitative };
                 foreach (var d in degerler.Reverse())   // döndürülmüş grafikte ilk nokta en altta çizilir
-                    seri.Points.Add(new SeriesPoint(d.Ad, d.Sayi));
+                    seri.Points.Add(new SeriesPoint(KisaModelAdi(d.Ad), d.Sayi) { ToolTipHint = $"{d.Ad}: {d.Sayi} öneri" });
                 var gorunum = (SideBySideBarSeriesView)seri.View;
                 gorunum.Color = TemaRenkleri.Vurgu;
                 gorunum.FillStyle.FillMode = FillMode.Solid;
@@ -370,7 +479,7 @@ namespace ModelEgitimAsistani.Views
                     etiket.Border.Visibility = DefaultBoolean.False;
                     etiket.Font = new Font(AppearanceObject.DefaultFont, FontStyle.Bold);
                 }
-                seri.ToolTipPointPattern = "{A}: {V} öneri";
+                seri.ToolTipPointPattern = "{HINT}";   // ipucunda modelin TAM adı
                 grafik.Series.Add(seri);
             }
             finally
@@ -382,6 +491,7 @@ namespace ModelEgitimAsistani.Views
             if (grafik.Diagram is XYDiagram diyagram)
             {
                 diyagram.Rotated = true;
+                diyagram.AxisX.Label.ResolveOverlappingOptions.AllowHide = false;   // dar grafikte de model adları görünsün
                 diyagram.AxisY.Visibility = DefaultBoolean.False;
                 diyagram.AxisY.GridLines.Visible = false;
                 diyagram.AxisX.Tickmarks.Visible = false;

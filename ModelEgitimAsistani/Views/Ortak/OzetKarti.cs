@@ -34,6 +34,28 @@ namespace ModelEgitimAsistani.Views.Ortak
             AccessibleName = baslik;
         }
 
+        // Mantıksal piksel ölçüleri (çizim ve en küçük genişlik hesabı AYNI değerleri kullanır)
+        const int SimgeSol = 22, SimgeCapi = 52, YaziBosluk = 16, SagBosluk = 14, AltBilgiEnAz = 110;
+
+        /// <summary>
+        /// Başlığın ve değerin HİÇ kesilmeden sığdığı en küçük genişlik (cihaz pikseli). Yerleşim, kart sayısını
+        /// (4 yan yana / 2x2) buna göre seçer. Alt bilgi uzunsa iki satıra kayar (gerekirse "…" ile kısalır); en az <see cref="AltBilgiEnAz"/> yer kalır.
+        /// </summary>
+        public int EnKucukGenislik
+        {
+            get
+            {
+                using var baslik = BaslikYazisi();
+                using var deger = DegerYazisi();
+                var metin = Math.Max(TextRenderer.MeasureText(_baslik, baslik).Width,
+                            Math.Max(TextRenderer.MeasureText(_deger, deger).Width, LogicalToDeviceUnits(AltBilgiEnAz)));
+                return LogicalToDeviceUnits(SimgeSol + SimgeCapi + YaziBosluk + SagBosluk) + metin;
+            }
+        }
+
+        static Font BaslikYazisi() => new(AppearanceObject.DefaultFont.FontFamily, AppearanceObject.DefaultFont.Size + 1f);
+        static Font DegerYazisi() => new(AppearanceObject.DefaultFont.FontFamily, AppearanceObject.DefaultFont.Size * 2.4f, FontStyle.Bold);
+
         /// <summary>Kartın değerini ve alt bilgisini değiştirir (veri yenilenince).</summary>
         public void Guncelle(string deger, string alt, Color? altRenk = null)
         {
@@ -65,30 +87,32 @@ namespace ModelEgitimAsistani.Views.Ortak
                 g.DrawPath(kalem, yol);
 
             // Simge: vurgu renginin açık tonunda daire üzerinde
-            var cap = Px(52);
-            var daire = new Rectangle(Px(22), (Height - cap) / 2, cap, cap);
+            var cap = Px(SimgeCapi);
+            var daire = new Rectangle(Px(SimgeSol), (Height - cap) / 2, cap, cap);
             using (var acik = new SolidBrush(Color.FromArgb(28, TemaRenkleri.Vurgu))) g.FillEllipse(acik, daire);
             var simgeBoyu = Px(28);
             if (SimgeResmi(simgeBoyu) is { } resim)
                 g.DrawImage(resim, daire.X + (cap - simgeBoyu) / 2, daire.Y + (cap - simgeBoyu) / 2, simgeBoyu, simgeBoyu);
 
             // Yazılar: başlık (gri), değer (büyük, vurgu), alt bilgi (gri ya da verilen renk)
-            var temel = AppearanceObject.DefaultFont;
-            using var baslikYazisi = new Font(temel.FontFamily, temel.Size + 1f);
-            using var degerYazisi = new Font(temel.FontFamily, temel.Size * 2.4f, FontStyle.Bold);
-            using var altYazi = new Font(temel.FontFamily, temel.Size);
+            using var baslikYazisi = BaslikYazisi();
+            using var degerYazisi = DegerYazisi();
+            using var altYazi = new Font(AppearanceObject.DefaultFont.FontFamily, AppearanceObject.DefaultFont.Size);
 
-            var x = daire.Right + Px(16);
-            var genislik = Math.Max(10, Width - x - Px(12));
+            var x = daire.Right + Px(YaziBosluk);
+            var genislik = Math.Max(10, Width - x - Px(SagBosluk));
             var bh = TextRenderer.MeasureText(g, "Ag", baslikYazisi).Height;
             var dh = TextRenderer.MeasureText(g, "0", degerYazisi).Height;
-            var ah = TextRenderer.MeasureText(g, "Ag", altYazi).Height;
-            var y = (Height - (bh + dh + ah)) / 2;
+            // Alt bilgi en fazla İKİ satır: dar kartta alta kayar, daha uzunsa "…" ile biter.
+            const TextFormatFlags AltBicim = TextFormatFlags.Left | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+            var satir = TextRenderer.MeasureText(g, "Ag", altYazi).Height;
+            var ah = Math.Min(2 * satir, TextRenderer.MeasureText(g, _alt, altYazi, new Size(genislik, int.MaxValue), AltBicim).Height);
+            var y = (Height - (bh + dh + 2 * satir)) / 2;   // hep iki satırlık yer: tüm kartlarda başlıklar aynı hizada
             const TextFormatFlags Bicim = TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
 
             TextRenderer.DrawText(g, _baslik, baslikYazisi, new Rectangle(x, y, genislik, bh), TemaRenkleri.Gri, Bicim);
             TextRenderer.DrawText(g, _deger, degerYazisi, new Rectangle(x, y + bh, genislik, dh), TemaRenkleri.Vurgu, Bicim);
-            TextRenderer.DrawText(g, _alt, altYazi, new Rectangle(x, y + bh + dh, genislik, ah), _altRenk ?? TemaRenkleri.Gri, Bicim);
+            TextRenderer.DrawText(g, _alt, altYazi, new Rectangle(x, y + bh + dh, genislik, ah), _altRenk ?? TemaRenkleri.Gri, AltBicim);
         }
 
         Image? SimgeResmi(int boyut)

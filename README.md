@@ -95,6 +95,12 @@ Girişten sonra ilk açılan ekran. Kullanıcı yalnızca kendi projelerine ait 
 - **Son işlemler:** proje, veri seti, analiz, öneri, eğitim ve Colab aktarımları, "5 dk önce" gibi zamanlarla.
   Satıra çift tıklayınca ilgili ekran açılır.
 - Eğitim sürerken kartlar ve grafikler kendiliğinden güncellenir.
+- Pencere boyutuna uyar: dar pencerede kartlar 2x2, grafikler alt alta dizilir; sığmayan kısım için sayfa dikey kayar.
+
+### Gezinme (Geri / İleri)
+
+Tarayıcıdaki gibi önceki ekrana dönülebilir: şeritteki **Geri / İleri** düğmeleri, **Alt+Sol / Alt+Sağ ok**,
+farenin yan (geri/ileri) tuşları ve dokunmatik yüzeyde **iki parmakla yatay kaydırma** (sağa → geri, sola → ileri).
 
 ## Örnek veri setleri
 
