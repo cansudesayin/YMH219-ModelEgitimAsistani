@@ -1086,3 +1086,62 @@ kaydırma çubuğu olmadan denendi.
 - Önizleme tablosunun %125 ölçekte 5 satırı göstermesi: öğe yüksekliği başlık yazısını da içeriyordu → yükseklik başlık payıyla hesaplandı,
   dikey kaydırma kapatıldı. DevExpress tabloda öğe başlığını kendiliğinden gizliyordu → `TextVisible = true`.
 - Analiz penceresi büyük dosyada beklemesin diye önizleme pencere açıldıktan sonra arka planda okunur.
+
+## DevExpress bileşenleri ve özel çizim
+
+### Kullanılan DevExpress bileşenleri
+
+| Bileşen (sınıf) | Ad alanı | Nerede (dosya) | Ne için |
+|---|---|---|---|
+| `RibbonForm` | XtraBars.Ribbon | `AccordionShellForm.cs` | Ana pencere (başlık çubuğu şerit ile birleşik) |
+| `RibbonControl`, `RibbonPage`, `RibbonPageGroup` | XtraBars.Ribbon | `AccordionShellForm.Designer.cs`, `AccordionShellForm.Kabuk.cs` | Üst çubuk ve ekran eylemleri şeridi |
+| `RibbonStatusBar`, `BarStaticItem` | XtraBars.Ribbon / XtraBars | `AccordionShellForm.Kabuk.cs` | Durum çubuğu: yapay zekâ durumu, veritabanı, sürüm |
+| `BarButtonItem` | XtraBars | `AccordionShellForm.Kabuk.cs`, `AccordionShellForm.Gezinme.cs` | Şerit eylemleri, Geri / İleri, Yeniden Dene, avatar |
+| `PopupMenu` | XtraBars | `AccordionShellForm.Kabuk.cs` | Avatar menüsü (Şifremi Değiştir / Çıkış Yap) |
+| `AccordionControl`, `AccordionControlElement` | XtraBars.Navigation | `AccordionShellForm.Designer.cs`, `AccordionShellForm.Menu.cs` | Daraltılabilir sol menü |
+| `NavigationFrame`, `NavigationPage` | XtraBars.Navigation | `AccordionShellForm.cs`, `AccordionShellForm.Kabuk.cs` | Ekranlar arası geçiş |
+| `XtraUserControl` | XtraEditors | `CrudView.cs`, `ListeKontrolu.cs`, `AnaSayfaView.cs`, `RaporlarView.cs`, `YapimAsamasindaView.cs` | Ekranların taban sınıfı |
+| `XtraForm` | XtraEditors | `GirisForm.cs`, `KayitDialogu.cs`, `AnalizSonucuFormu.cs`, `OneriKartiFormu.cs`, `EgitimEkraniFormu.cs` | Pencereler ve formlar |
+| `XtraScrollableControl` | XtraEditors | `AnaSayfaView.cs` | Ana sayfanın dikey kayan içeriği |
+| `GridControl`, `GridView`, `GridColumn` | XtraGrid | `ListeKontrolu.cs`, `RaporlarView.cs`, `AnaSayfaView.cs`, `AnalizSonucuFormu.cs` | Listeler, raporlar, son işlemler, ilk 5 örnek |
+| `RepositoryItemProgressBar` | XtraEditors.Repository | `EgitimIsleriView.cs` | Eğitim işleri listesinde ilerleme çubuğu hücresi |
+| `ChartControl`, `DoughnutSeriesView`, `SideBySideBarSeriesView` | XtraCharts | `AnaSayfaView.cs` | Ana sayfa halka ve çubuk grafikleri |
+| `ChartControl`, `LineSeriesView` | XtraCharts | `EgitimEkraniFormu.cs` | Eğitim ve doğrulama kaybı grafiği |
+| `LayoutControl`, `LayoutControlItem`, `EmptySpaceItem` | XtraLayout | `KayitDialogu.cs`, `GirisForm.cs`, `AnalizSonucuFormu.cs`, `OneriKartiFormu.cs`, `EgitimEkraniFormu.cs` | Hizalı form alanları, içeriğe göre boyutlanma |
+| `TextEdit`, `MemoEdit`, `CheckEdit`, `SpinEdit` | XtraEditors | Tüm kayıt formları (`KullaniciFormu`, `ProjeFormu`, `ModelFormu`, `OneriDuzenleFormu`…), `GirisForm.cs` | Metin, sayı ve seçim alanları |
+| `ButtonEdit` | XtraEditors | `VeriSetiFormu.cs` | Dosya yolu + "…" düğmesi |
+| `ImageComboBoxEdit` | XtraEditors | `EnumKutusu.cs` ve formlar, `RaporlarView.cs` | Açılır listeler (enum, proje, öneri seçimi) |
+| `ComboBoxEdit`, `DateEdit` | XtraEditors | `RaporlarView.cs` | Rapor seçimi ve tarih filtresi |
+| `SimpleButton` | XtraEditors | Formlar, `RaporlarView.cs` | Kaydet / Vazgeç, Başlat / Durdur, Uygula / Temizle |
+| `LabelControl` (HTML metin) | XtraEditors | Sonuç pencereleri, `KartYardimcisi.cs` | Özet kartları, rozetler, açıklamalar |
+| `PanelControl` | XtraEditors | `ListeKontrolu.cs`, `RaporlarView.cs` | Arama ve filtre bölümleri |
+| `ProgressBarControl` | XtraEditors | `EgitimEkraniFormu.cs` | Canlı eğitim ilerlemesi |
+| `MarqueeProgressBarControl` | XtraEditors | `OneriOlusturFormu.cs` | "Yapay zekâ düşünüyor…" bekleme göstergesi |
+| `XtraMessageBox` | XtraEditors | `CrudView.cs`, `EgitimEkraniFormu.cs`, `TabloAktarici.cs`, `Program.cs` … | Türkçe onay, uyarı ve hata mesajları |
+| `DXErrorProvider` | DXErrorProvider | `ZorunluAlanKontrolu.cs` | Zorunlu alan uyarı simgeleri |
+| `SuperToolTip`, `ToolTipController` | Utils | `AccordionShellForm.Kabuk.cs`, `KartYardimcisi.cs`, `OneriKartiFormu.cs` | Daraltılmış menü ipuçları, ⓘ açıklamaları, süre tahmininin ayrıntısı |
+| `PrintableComponentLink`, `PrintingSystem`, `PrintTool` | XtraPrinting | `TabloAktarici.cs` | PDF'e / Excel'e aktarma, yazdırma |
+| `GridLocalizer`, `Localizer`, `DialogsLocalizer` | Localization | `TurkceYerellestirme.cs` | DevExpress'in kendi yazılarını Türkçeleştirme (kalıtımla) |
+| `SvgImage` ve SVG simge kütüphanesi | Utils.Svg | `Simgeler.cs`, `Logo.cs`, menü / şerit / düğmeler | Simgeler ve logo |
+| `UserLookAndFeel` (WXI teması) | LookAndFeel | `Program.cs` | Tek tema |
+
+### Özel çizim (hazır bileşen yerine kendi çizdiğimiz parçalar)
+
+| Parça | Yöntem | Dosya | Neden özel çizim? |
+|---|---|---|---|
+| Ana sayfa özet kartı (renkli daire içinde simge, değer, alt bilgi, gölge) | `Control` kalıtımı, `OnPaint` override | `Views/Ortak/OzetKarti.cs` | Gölgeli yuvarlak kart ve renkli simge dairesi hazır kontrollerle elde edilemiyordu |
+| Gölgeli başlıklı kart kabı (grafik ve tablo çevresi) | `Panel` kalıtımı, `OnPaint` override; `Stil.KartCiz` | `Views/Ortak/Stil.cs` (`KartPaneli`) | Ana sayfa ve listelerde aynı kart görünümü |
+| Giriş ekranının sol tanıtım paneli | `Control` kalıtımı, `OnPaint` override | `Views/Ortak/GirisVitrini.cs` | Eğimli zemin, logo, süs eğrisi ve özellik listesi tek yüzeyde |
+| Sol menü başlığı (logo + ad) | `Control` kalıtımı, `OnPaint` override | `AccordionShellForm.Kabuk.cs` (`MenuBasligi`) | Lacivert zeminde logo; tıklanınca menüyü daraltır |
+| Sol menü öğeleri (lacivert zemin, beyaz simge, seçili öğe yuvarlak mavi) | `AccordionControl.CustomDrawElement` | `AccordionShellForm.Menu.cs` | Temanın menü çizimi koyu zemin tasarımına uymuyordu |
+| Kullanıcı avatarı (baş harfler) | GDI+ ile `Bitmap` | `AccordionShellForm.Kabuk.cs` (`AvatarCiz`) | DevExpress SVG çizicisi `<text>` öğesini çizmiyor |
+| Tablodaki renkli durum etiketleri (rozet) | `GridView.CustomDrawCell` | `Views/Ortak/RozetCizici.cs` | Yuvarlak köşeli renkli etiket; arama/sıralama gerçek değerle çalışmaya devam eder |
+| Raporların alt toplam satırı | `GridView.CustomDrawFooter`, `CustomDrawFooterCell` | `Views/Ortak/Stil.cs` (`AltToplamGorunumu`) | Temanın kutulu hücreleri giriş kutusuna benziyordu; düz satır + ince çizgi |
+| Boş liste mesajı | `GridView.CustomDrawEmptyForeground` | `ListeKontrolu.cs`, `AnaSayfaView.cs`, `AnalizSonucuFormu.cs` | Yönlendirici Türkçe mesaj ("Henüz proje yok…") |
+| Halka grafiğin ortasındaki "Toplam" ve sayı | `ChartControl.CustomPaint` (+ isabet testiyle halka ölçümü) | `AnaSayfaView.cs` (`MerkezYazisiniCiz`) | Grafiğin toplam etiketi HTML/iki satır biçimini desteklemiyor |
+| Grafik açıklamasındaki yuvarlak işaretler | `ChartControl.CustomDrawSeriesPoint` (`LegendMarkerImage`) | `AnaSayfaView.cs` | Dilim şekli yerine "● ad %yüzde" görünümü |
+| Logo ve uygulama simgesi | SVG → `Bitmap` / çok boyutlu `.ico` | `Views/Ortak/Logo.cs`, `Resources/Images/` | Tek SVG kaynaktan her boyutta net logo |
+| Beyaz simgeler (mavi düğme, renkli daire üzerinde) | `ColorMatrix` ile boyama | `Stil.BeyazaBoya` | Renkli SVG simgeler koyu/renkli zeminde kayboluyordu |
+
+Özel çizilen kartlar **opaktır** (zemin rengi ana kontrolden miras alınır): saydam kontroller kaydırmada ana zemini her adımda
+yeniden çizdirip sayfayı takıldırıyordu (bkz. Adım 9c).

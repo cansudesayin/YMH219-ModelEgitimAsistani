@@ -66,3 +66,6 @@ Desktop.ini
 
 # Dışa aktarılan Colab dosyaları (kullanıcı çıktısı)
 ColabExport/
+
+# Yerel geliştirme talimatları (yalnızca bu bilgisayarda; tasarım bilgisi docs/proje-tasarimi.md içinde)
+CLAUDE.md
