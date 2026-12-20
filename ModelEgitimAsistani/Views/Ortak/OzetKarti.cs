@@ -31,9 +31,11 @@ namespace ModelEgitimAsistani.Views.Ortak
             _baslik = baslik;
             _simge = Simgeler.Al(simgeYolu);
             _simgeRengi = simgeRengi;
+            // SAYDAM DEĞİL: saydam kontrol her çizimde ana kontrolün tema zeminini yeniden çizdirir; kaydırırken her adımda
+            // her kart için bu tekrarlanıyor ve sayfa takılıyordu (adım başına ~14 zemin çizimi). BackColor ana kontrolden
+            // miras alınır (ambient), zemin onunla düz doldurulur; gölge bu zeminin üzerine çizilir.
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
-            BackColor = Color.Transparent;
+                     ControlStyles.ResizeRedraw, true);
             Cursor = Cursors.Hand;
             AccessibleName = baslik;
         }

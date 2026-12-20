@@ -175,9 +175,11 @@ namespace ModelEgitimAsistani.Views.Ortak
         public KartPaneli(string baslik = "", Control? icerik = null)
         {
             _baslik = baslik;
+            // SAYDAM DEĞİL: saydam kontrol her çizimde ana kontrolün tema zeminini yeniden çizdirir; kaydırırken her adımda
+            // her kart için bu tekrarlanıyor ve sayfa takılıyordu (adım başına ~14 zemin çizimi). BackColor ana kontrolden
+            // miras alınır (ambient), zemin onunla düz doldurulur; gölge bu zeminin üzerine çizilir.
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
-            BackColor = Color.Transparent;
+                     ControlStyles.ResizeRedraw, true);
             if (icerik is not null)
             {
                 icerik.Dock = DockStyle.Fill;

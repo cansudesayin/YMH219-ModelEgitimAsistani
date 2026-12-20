@@ -196,7 +196,7 @@ namespace ModelEgitimAsistani.Views
             Liste.KolonEkle("Ad", "İş Adı", 190);
             Liste.KolonEkle("Oneri.VeriSeti.Proje.Ad", "Proje", 110);
             Liste.KolonEkle("Oneri.QwenModel.Ad", "Model", 160);
-            Liste.KolonEkle("ModAdi", "Yöntem", 100);
+            Liste.KolonEkle("ModAdi", "Yöntem", 100, ornek: "Simülasyon");
             var durum = Liste.KolonEkle("DurumAdi", "Durum", 95);
             Liste.Gorunum.RozetKolonuYap<TrainingJob>(durum, j => TemaRenkleri.EgitimDurumuRozeti(j.Durum));
 

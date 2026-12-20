@@ -27,7 +27,7 @@ namespace ModelEgitimAsistani.Views
             // Sayılar sütun PAYLARIDIR (tablo her zaman pencereye sığdırılır). Başlıklar kısa tutuldu,
             // birimler hücredeki biçimde yazılır (ör. "0,5 B", "2,2 GB").
             Liste.KolonEkle("Ad", "Model", 190);
-            Liste.KolonEkle("Aile", "Aile", 95);
+            Liste.KolonEkle("Aile", "Aile", 95, ornek: "Qwen2.5");
             Liste.KolonEkle("ParametreMilyar", "Parametre", 95, "0.0## 'B'", sayisal: true);
             Liste.KolonEkle("BaglamUzunlugu", "Bağlam (token)", 115, "N0", sayisal: true);
             Liste.KolonEkle("Uzmanlik", "Uzmanlık", 95);

@@ -239,6 +239,9 @@ namespace ModelEgitimAsistani.Views
             grafik.CrosshairEnabled = DefaultBoolean.False;
             grafik.ToolTipEnabled = DefaultBoolean.True;
             grafik.SelectionMode = ElementSelectionMode.None;
+            // Kaydırırken grafik her adımda baştan hesaplanıp çiziliyordu (~11 ms/grafik): çizim belleğe alınır,
+            // veri ya da boyut değişmedikçe hazır resim kullanılır.
+            grafik.CacheToMemory = true;
         }
 
         void HalkaGrafigiHazirla(ChartControl grafik, string bosMetin)

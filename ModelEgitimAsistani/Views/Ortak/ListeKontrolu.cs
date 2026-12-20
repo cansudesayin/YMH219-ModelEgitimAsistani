@@ -330,9 +330,12 @@ namespace ModelEgitimAsistani.Views.Ortak
         /// sütunlar bu paylara göre orantılı daralır (ColumnAutoWidth); sığmayan metnin sonu "…" ile kısalır,
         /// fare üzerine gelince tamamı ipucu olarak görünür. Her sütunun bir en dar hali (MinWidth) vardır;
         /// sütun okunmaz hale gelmesin diye payının yarısının altına inmez (rozet sütunları hiç daralmaz).
+        /// Başlık HİÇ kesilmez: en dar hal, başlığın tamamından (tarih sütununda biçimli örnek tarihten de) dar olamaz.
+        /// <paramref name="ornek"/> verilirse sütun bu örnek değerden de dar olmaz (kısa ama kesilmemesi gereken değerler, ör. "Simülasyon").
         /// Genişlik verilmeyen sütun uzun metin içindir (ör. açıklama, dosya adı) ve en büyük payı alır.
         /// </summary>
-        public GridColumn KolonEkle(string alan, string baslik, int? genislik = null, string? bicim = null, bool sayisal = false)
+        public GridColumn KolonEkle(string alan, string baslik, int? genislik = null, string? bicim = null, bool sayisal = false,
+            string? ornek = null)
         {
             var kolon = Gorunum.Columns.AddField(alan);
             kolon.Caption = baslik;
@@ -345,6 +348,16 @@ namespace ModelEgitimAsistani.Views.Ortak
                 kolon.DisplayFormat.FormatType = sayisal ? FormatType.Numeric : FormatType.DateTime;
                 kolon.DisplayFormat.FormatString = bicim;
             }
+            // Kesik başlık ("QLoRA VR…", "Ol…") ve kesik tarih ("20.12.202…") olmasın: en dar hal metnin tamamına göre.
+            var enAzMetin = TextRenderer.MeasureText(baslik, AppearanceObject.DefaultFont).Width;
+            if (bicim is not null && !sayisal)
+                enAzMetin = Math.Max(enAzMetin, TextRenderer.MeasureText(
+                    new DateTime(2000, 12, 28, 23, 59, 0).ToString(bicim, System.Globalization.CultureInfo.CurrentCulture),
+                    AppearanceObject.DefaultFont).Width);
+            if (ornek is not null)
+                enAzMetin = Math.Max(enAzMetin, TextRenderer.MeasureText(ornek, AppearanceObject.DefaultFont).Width);
+            kolon.MinWidth = Math.Max(kolon.MinWidth, enAzMetin + Ol(18));   // + hücre iç boşlukları
+            kolon.Width = Math.Max(kolon.Width, kolon.MinWidth);
             return kolon;
         }
     }
