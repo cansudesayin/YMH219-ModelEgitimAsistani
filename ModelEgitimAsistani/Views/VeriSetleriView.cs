@@ -143,7 +143,7 @@ namespace ModelEgitimAsistani.Views
                 return;
             }
 
-            using var form = new AnalizSonucuFormu(kayit);
+            using var form = new AnalizSonucuFormu(kayit, () => servis.OnizlemeGetirAsync(kayit));
             form.ShowDialog(FindForm());
         }
     }

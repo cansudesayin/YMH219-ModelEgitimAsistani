@@ -43,6 +43,28 @@ namespace ModelEgitimAsistani.Views.Ortak
             return kart;
         }
 
+        /// <summary>
+        /// Açıklamalı kart: açıklamanın yanında vurgu renginde küçük bir ⓘ işareti olur; fare kartın üzerine gelince
+        /// <paramref name="ipucu"/> (kalın başlık + sade Türkçe açıklama) görünür. Terimi bilmeyen kullanıcı için.
+        /// </summary>
+        /// <param name="ipucu">Başlık → açıklama çiftleri (bir kartta birden çok ayar olabilir, ör. rank ve alpha).</param>
+        public static LabelControl KartOlustur(string deger, string aciklama, IReadOnlyList<(string Baslik, string Metin)> ipucu, int buyutme = 6)
+        {
+            var kart = KartOlustur(deger, aciklama, buyutme);
+            kart.Text += $" <color={RenkHtml(TemaRenkleri.Vurgu)}>ⓘ</color>";
+            var tip = new SuperToolTip();
+            foreach (var (baslik, metin) in ipucu)
+            {
+                if (tip.Items.Count > 0) tip.Items.AddSeparator();
+                tip.Items.AddTitle(baslik);
+                tip.Items.Add(metin);
+            }
+            tip.MaxWidth = kart.LogicalToDeviceUnits(320);
+            kart.SuperTip = tip;
+            kart.Cursor = Cursors.Help;   // "yardım" imleci: üzerine gelince açıklama olduğu anlaşılır
+            return kart;
+        }
+
         /// <summary>Kartın değerini canlı değiştirir (ör. eğitim ekranında epoch ve loss).</summary>
         public static void KartGuncelle(LabelControl kart, string deger, string aciklama, int buyutme = 6) =>
             kart.Text = KartMetni(deger, aciklama, buyutme);

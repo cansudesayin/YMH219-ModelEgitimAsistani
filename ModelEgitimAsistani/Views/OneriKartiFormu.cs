@@ -74,6 +74,9 @@ namespace ModelEgitimAsistani.Views
             kart.Appearance.TextOptions.VAlignment = VertAlignment.Center;
             _yerlesim.AddItem(string.Empty, kart).SabitYukseklik(140);
 
+            // ---- Tahmini eğitim süresi (KABA tahmin; nasıl hesaplandığı satırın ipucunda)
+            _yerlesim.AddItem(string.Empty, SureSatiri(oneri, model, ayar, gpu)).SabitYukseklik(30);
+
             // ---- Strateji notu ve elle düzenleme notu (varsa): kullanıcı neyin neden olduğunu açıkça görsün
             var notlar = new List<string>();
             if (!string.IsNullOrWhiteSpace(oneri.StratejiNotu))
@@ -92,17 +95,18 @@ namespace ModelEgitimAsistani.Views
                 _yerlesim.AddItem(string.Empty, not).SabitYukseklik(notlar.Count == 1 ? 40 : 58);
             }
 
-            // ---- LoRA ayarları: 2 satır × 3 kart
+            // ---- LoRA ayarları: 2 satır × 3 kart. Her kartta ⓘ: üzerine gelince ayarın sade Türkçe açıklaması (LoraAciklamalari).
             var izgara = KartIzgarasi(this, 3,
             [
-                KartOlustur($"r={ayar.Rank} · α={ayar.Alpha}", "LoRA rank · alpha", buyutme: 3),
-                KartOlustur($"{ayar.OgrenmeOrani:0.######}", "öğrenme oranı", buyutme: 3),
-                KartOlustur($"{ayar.EpochSayisi}", "epoch", buyutme: 3),
-                KartOlustur($"{ayar.BatchBoyutu} × {ayar.GradyanBirikimi}", $"batch × birikim (etkin {ayar.EtkinBatchBoyutu})", buyutme: 3),
-                KartOlustur($"{ayar.MaksimumDiziUzunlugu:N0}", "maks. dizi uzunluğu (token)", buyutme: 3),
-                KartOlustur($"{ayar.Dropout:0.##}", "dropout", buyutme: 3),
+                KartOlustur($"r={ayar.Rank} · α={ayar.Alpha}", "LoRA rank · alpha", [LoraAciklamalari.Rank, LoraAciklamalari.Alpha], buyutme: 3),
+                KartOlustur($"{ayar.OgrenmeOrani:0.######}", "öğrenme oranı", [LoraAciklamalari.OgrenmeOrani], buyutme: 3),
+                KartOlustur($"{ayar.EpochSayisi}", "epoch", [LoraAciklamalari.Epoch], buyutme: 3),
+                KartOlustur($"{ayar.BatchBoyutu} × {ayar.GradyanBirikimi}", $"batch × birikim (etkin {ayar.EtkinBatchBoyutu})",
+                    [LoraAciklamalari.Batch], buyutme: 3),
+                KartOlustur($"{ayar.MaksimumDiziUzunlugu:N0}", "maks. dizi uzunluğu (token)", [LoraAciklamalari.DiziUzunlugu], buyutme: 3),
+                KartOlustur($"{ayar.Dropout:0.##}", "dropout", [LoraAciklamalari.Dropout], buyutme: 3),
             ]);
-            var izgaraOgesi = _yerlesim.AddItem("LoRA ayarları", izgara);
+            var izgaraOgesi = _yerlesim.AddItem("LoRA ayarları (ⓘ: açıklama için kartın üzerine gelin)", izgara);
             izgaraOgesi.TextLocation = Locations.Top;
             izgaraOgesi.SabitYukseklik(160);
 
@@ -134,6 +138,38 @@ namespace ModelEgitimAsistani.Views
             kapatOgesi.MinSize = kapatOgesi.MaxSize = new Size(120, 36);
             AcceptButton = CancelButton = kapat;
             ActiveControl = kapat;
+        }
+
+        /// <summary>
+        /// "Hedef GPU'da tahmini eğitim süresi: ~X dk" satırı. Hesap <see cref="EgitimSuresiTahmini"/>'nde (saf sınıf);
+        /// burada yalnızca gösterilir. Tahmin olduğu metinde AÇIKÇA yazar; ayrıntı (formül ve girdiler) ipucundadır.
+        /// </summary>
+        LabelControl SureSatiri(Oneri oneri, QwenModel model, LoraAyarlari ayar, GpuProfili gpu)
+        {
+            var tahmin = EgitimSuresiTahmini.Hesapla(oneri.VeriSeti?.OrnekSayisi, oneri.VeriSeti?.OrtalamaTokenSayisi,
+                ayar.MaksimumDiziUzunlugu, ayar.EpochSayisi, model.ParametreMilyar, ayar.QLoraKullan, gpu.VramGb);
+            var satir = new LabelControl { AllowHtmlString = true, AutoSizeMode = LabelAutoSizeMode.None };
+            satir.Appearance.TextOptions.VAlignment = VertAlignment.Center;
+            if (tahmin is null)
+            {
+                satir.Text = $"⏱ Hedef GPU'da tahmini eğitim süresi: <color={GriHtml}>hesaplanamadı (veri seti analiz bilgisi yok)</color>";
+                return satir;
+            }
+            satir.Text = $"⏱ Hedef GPU'da tahmini eğitim süresi: <b>{tahmin.SureMetni}</b>  " +
+                         $"<color={GriHtml}>(kaba tahmin; model indirme ve yükleme hariç) <color={RenkHtml(TemaRenkleri.Vurgu)}>ⓘ</color></color>";
+            var tip = new SuperToolTip { MaxWidth = LogicalToDeviceUnits(360) };
+            tip.Items.AddTitle("Bu süre nasıl tahmin edildi?");
+            tip.Items.Add(
+                $"{oneri.VeriSeti!.OrnekSayisi:N0} örnek × ~{tahmin.OrnekBasinaToken:N0} token × {ayar.EpochSayisi} epoch = ~{tahmin.ToplamToken:N0} token " +
+                (tahmin.OrnekBasinaToken >= ayar.MaksimumDiziUzunlugu
+                    ? "(örnekler maksimum dizi uzunluğunda kesilir).\n"
+                    : $"(ortalama ~{oneri.VeriSeti.OrtalamaTokenSayisi:N0} token + sohbet şablonu payı).\n") +
+                $"Model {model.ParametreMilyar:0.#} milyar parametre; işlem ≈ 6 × parametre × token.\n" +
+                $"{gpu.Ad}: eğitimde ~{tahmin.GpuTflops:0} TFLOPS varsayıldı" + (ayar.QLoraKullan ? "; QLoRA ~%40 daha yavaş." : ".") + "\n" +
+                "Gerçek süre; GPU'nun yoğunluğuna, kütüphane sürümüne ve ayarlara göre birkaç kat değişebilir.");
+            satir.SuperTip = tip;
+            satir.Cursor = Cursors.Help;
+            return satir;
         }
 
         protected override void OnLoad(EventArgs e)

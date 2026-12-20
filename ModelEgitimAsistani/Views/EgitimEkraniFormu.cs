@@ -37,7 +37,9 @@ namespace ModelEgitimAsistani.Views
         readonly LabelControl _kartSure = KartOlustur("–", "geçen süre", 4);
         readonly ProgressBarControl _ilerleme = new();
         readonly ChartControl _grafik = new();
-        readonly Series _seri = new("Loss", ViewType.Line);
+        readonly Series _seri = new("Eğitim kaybı", ViewType.Line);
+        /// <summary>İkinci çizgi: SİMÜLE doğrulama kaybı (<see cref="DogrulamaKaybi"/>); az veride ezberleme burada görünür.</summary>
+        readonly Series _dogrulamaSeri = new("Doğrulama kaybı (simüle)", ViewType.Line);
         readonly LabelControl _bilgi = new() { AllowHtmlString = true, AutoSizeMode = LabelAutoSizeMode.None };
         readonly SimpleButton _baslat = new() { Text = "Başlat" };
         readonly SimpleButton _durdur = new() { Text = "Durdur" };
@@ -103,14 +105,14 @@ namespace ModelEgitimAsistani.Views
 
             // ---- Loss grafiği
             GrafigiHazirla();
-            var grafikOgesi = _yerlesim.AddItem("Epoch'a göre eğitim kaybı (loss)", _grafik);
+            var grafikOgesi = _yerlesim.AddItem("Epoch'a göre eğitim ve doğrulama kaybı (loss)", _grafik);
             grafikOgesi.TextLocation = Locations.Top;
             grafikOgesi.TextVisible = true;
             grafikOgesi.SabitYukseklik(320);
 
             // ---- Açıklama satırı (duruma göre renkli)
             _bilgi.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
-            _yerlesim.AddItem(string.Empty, _bilgi).Basliksiz().SabitYukseklik(44);
+            _yerlesim.AddItem(string.Empty, _bilgi).Basliksiz().SabitYukseklik(64);   // sonuçta 3 satıra kadar (ezberleme notu)
 
             // ---- Düğmeler: Başlat · Durdur · ... · Kapat
             _baslat.ImageOptions.SvgImage = Simgeler.Al("svgimages/xaf/action_debug_start.svg");
@@ -152,7 +154,22 @@ namespace ModelEgitimAsistani.Views
             gorunum.LineStyle.Thickness = 2;
             gorunum.MarkerVisibility = DefaultBoolean.False;
             _grafik.Series.Add(_seri);
-            _grafik.Legend.Visibility = DefaultBoolean.False;
+
+            // Doğrulama kaybı: turuncu kesikli çizgi (eğitim kaybından ayırt edilsin); açıklama (legend) sağ üstte.
+            _dogrulamaSeri.ArgumentScaleType = ScaleType.Numerical;
+            var dogrulamaGorunumu = (LineSeriesView)_dogrulamaSeri.View;
+            dogrulamaGorunumu.Color = TemaRenkleri.Turuncu;
+            dogrulamaGorunumu.LineStyle.Thickness = 2;
+            dogrulamaGorunumu.LineStyle.DashStyle = DashStyle.Dash;
+            dogrulamaGorunumu.MarkerVisibility = DefaultBoolean.False;
+            _dogrulamaSeri.ToolTipPointPattern = "Epoch {A:0.00} · doğrulama kaybı {V:0.000} (simüle)";
+            _grafik.Series.Add(_dogrulamaSeri);
+            _grafik.Legend.Visibility = DefaultBoolean.True;
+            _grafik.Legend.AlignmentHorizontal = LegendAlignmentHorizontal.Right;
+            _grafik.Legend.AlignmentVertical = LegendAlignmentVertical.Top;
+            _grafik.Legend.Direction = LegendDirection.TopToBottom;
+            _grafik.Legend.BackColor = Color.FromArgb(230, Color.White);
+            _grafik.Legend.Border.Visibility = DefaultBoolean.False;
             _grafik.EmptyChartText.Text = "Eğitim başlayınca loss eğrisi burada çizilir.";
 
             // Fare grafiğin üzerindeyken DevExpress varsayılan olarak etiketsiz renkli bir dikey çizgi (crosshair) çizer.
@@ -222,6 +239,7 @@ namespace ModelEgitimAsistani.Views
             if (IsDisposed) return;
             _sonAdim = adim;
             _seri.Points.Add(new SeriesPoint(adim.Epoch, adim.Kayip));
+            DogrulamaNoktasiEkle(SeciliPlan(), adim.Epoch, adim.Kayip);
             var epochSayisi = _is.Oneri?.Ayarlar.EpochSayisi ?? 0;
             KartGuncelle(_kartEpoch, $"{Math.Max(1, (int)Math.Ceiling(adim.Epoch))} / {epochSayisi}", "epoch", 4);
             KartGuncelle(_kartAdim, $"{adim.Adim} / {adim.ToplamAdim}", "optimizasyon adımı", 4);
@@ -253,17 +271,37 @@ namespace ModelEgitimAsistani.Views
         /// <summary>Kayıtlı loss geçmişini çizer (pencere sonradan açıldıysa ya da eğitim bittiyse).</summary>
         void GecmisiCiz()
         {
+            var plan = SeciliPlan();
             _seri.Points.BeginUpdate();
+            _dogrulamaSeri.Points.BeginUpdate();
             try
             {
                 _seri.Points.Clear();
+                _dogrulamaSeri.Points.Clear();
                 foreach (var n in _is.KayipNoktalari)
+                {
                     _seri.Points.Add(new SeriesPoint(n.Epoch, n.Kayip));
+                    DogrulamaNoktasiEkle(plan, n.Epoch, n.Kayip);
+                }
             }
             finally
             {
+                _dogrulamaSeri.Points.EndUpdate();
                 _seri.Points.EndUpdate();
             }
+        }
+
+        /// <summary>
+        /// Doğrulama kaybı noktası: eğitim noktasından hesaplanır (kaydedilmez). Gerçek eğitimde doğrulama her adımda değil,
+        /// aralıklarla ölçülür; burada da her 3 noktadan biri ve epoch sonları alınır.
+        /// </summary>
+        void DogrulamaNoktasiEkle(EgitimPlani? plan, double epoch, double egitimKaybi)
+        {
+            if (plan is null) return;
+            var sira = _seri.Points.Count;   // eğitim noktası zaten eklendi
+            var epochSonu = Math.Abs(epoch - Math.Round(epoch)) < 1e-6;
+            if (sira % 3 != 0 && !epochSonu) return;
+            _dogrulamaSeri.Points.Add(new SeriesPoint(epoch, DogrulamaKaybi.Hesapla(plan, epoch, egitimKaybi)));
         }
 
         /// <summary>Başlık, kartlar, çubuk, açıklama ve düğmeleri işin durumuna göre gösterir.</summary>
@@ -319,8 +357,14 @@ namespace ModelEgitimAsistani.Views
             var son = noktalar[^1].Kayip;
             var metin = $"<b>Eğitim tamamlandı.</b> Loss {ilk:0.00} → {son:0.00} (%{100 * (ilk - son) / ilk:0} düşüş)" +
                         (_is.Sure is TimeSpan s ? $" · süre {SureMetni(s)} (simülasyon)" : "") + ".";
+            // Doğrulama kaybı en düşük noktasından belirgin yükseldiyse: ezberleme grafikte görünüyor, açıkça söyle.
+            var dogrulama = _dogrulamaSeri.Points.Cast<SeriesPoint>().Select(p => (Epoch: p.NumericalArgument, Kayip: p.Values[0])).ToList();
+            if (dogrulama.Count > 2 && dogrulama.MinBy(d => d.Kayip) is var enIyi && dogrulama[^1].Kayip > enIyi.Kayip * 1.05)
+                metin += $"<br><color={RenkHtml(TemaRenkleri.Turuncu)}>Doğrulama kaybı {enIyi.Epoch:0.#}. epoch civarında en düşüğe indi " +
+                         $"({enIyi.Kayip:0.00}), sonra {dogrulama[^1].Kayip:0.00}'e yükseldi: model örnekleri ezberlemeye başladı (overfitting). " +
+                         "Daha az epoch ya da daha fazla veri deneyin.</color>";
             // Öğretici not: çok az veride eğitim kaybının çok düşmesi ezberleme (overfitting) belirtisi olabilir.
-            if (plan is { OrnekSayisi: < 200 } && son < 0.8)
+            else if (plan is { OrnekSayisi: < 200 } && son < 0.8)
                 metin += $"<br><color={GriHtml}>Not: {plan.OrnekSayisi} örnek az; eğitim kaybının bu kadar düşmesi ezberleme (overfitting) " +
                          "belirtisi olabilir. Gerçek eğitimde ayrı bir doğrulama verisiyle kontrol edin.</color>";
             return Renkli(TemaRenkleri.Yesil, metin);
@@ -347,6 +391,7 @@ namespace ModelEgitimAsistani.Views
             try
             {
                 _seri.Points.Clear();
+                _dogrulamaSeri.Points.Clear();
                 await _yonetici.BaslatAsync(_is.Id);   // hemen döner; ilerleme olaylarla gelir
             }
             catch (Exception ex) when (ex is IsKuraliException or DurumGecisiException or VeriErisimException)

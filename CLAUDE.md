@@ -94,6 +94,11 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
   vurgu zemin + beyaz simge), `TabloGorunumu` (gri başlık satırı, KALIN DEĞİL: kalın başlık sütunları kesiyordu), `FormKenari`,
   `BeyazaBoya` (renkli SVG'yi beyaz yapar), `AltToplamGorunumu.Uygula` (alt toplam = düz satır: üstte ince çizgi, kalın yazı;
   temanın kutulu hücreleri giriş kutusuna benziyordu). Yeni ekran/form bunları kullanır; ölçüyü tek tek yazma.
+- **Kaydırma akıcılığı (9c):** kendi çizilen kartlar (`OzetKarti`, `KartPaneli`) SAYDAM YAPILMAZ: saydam kontrol her çizimde
+  ana kontrolün tema zeminini yeniden çizdirir; Ana Sayfa'da tekerlek adımı 74 ms'ye çıkıyordu (opak: ~11 ms). Zemin `BackColor`
+  mirasıyla (ambient) dolar. Grafiklerde `CacheToMemory = true`. Düzenekte "kaydir" modu adım sürelerini ve çizim sayılarını ölçer.
+- **Liste başlıkları kesilmez:** `KolonEkle` en dar hâli başlığın tamamına (tarih sütununda biçimli örnek tarihe) göre belirler;
+  kısa ama kesilmemesi gereken değer için `ornek:` ver (ör. "Simülasyon"). Toplam en dar genişlik en küçük pencereyi aşmamalı.
 - **Ana Sayfa yatay kaydırma:** dikey çubuk çıkarken yatay çubuk açılıp kalıyordu (daraltılmış menü + en küçük pencere);
   `Yerlesim` sonunda yeniden ölçülür, gerekirse gizlenir. Düzenekte "tara" modu pencereyi birçok boyuta getirip denetler.
 - Tema değiştirme arayüzü kaldırıldı (tek vurgu rengi kuralı). DevExpress yazıları `TurkceYerellestirme` ile Türkçe.
@@ -185,6 +190,12 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 - **Giriş ekranı (9b):** `GirisForm` iki parçalı: solda `GirisVitrini` (kendi çizilir; vurgu renginde eğimli zemin, beyaz logo,
   ad, slogan, 3 özellik; gereken yüksekliği `EnAzYukseklik(genislik)` ile verir), sağda LayoutControl. Boyut
   `FormBoyutlandirma.Uygula(form, yerlesim, genislik, ekGenislik, enAzYukseklik)`; form dikeyde EmptySpaceItem'larla ortalanır. DevExpress SVG çizicisi `<text>` öğesini çizmez (avatar GDI+ ile çizilir).
+- **9d görüntü eklemeleri (şema/mantık DEĞİŞMEZ):** analiz penceresinde ilk 5 örnek (`DatasetAnalyzer.Onizle` → `VeriSetiServisi.OnizlemeGetirAsync`,
+  arka planda okunur, dosya yoksa tabloda Türkçe mesaj); öneri kartında ⓘ ipuçları (`LoraAciklamalari`, `KartOlustur(..., ipucu)` → SuperToolTip)
+  ve tahmini eğitim süresi (`OneriMotoru/EgitimSuresiTahmini`: 6·N·token / GPU TFLOPS; kaba tahmin olduğu yazar); eğitim ekranında simüle
+  doğrulama kaybı (`Egitim/DogrulamaKaybi`: eğitim kaybından türetilir, kaydedilmez; az veride ezberleme ile yükselir).
+- **Test düzeneği kuralı:** exe'yi YALNIZCA derleme çıkış kodu 0 ise çalıştır (komutları zincirleme). Ekran görüntüsünü yalnızca formun
+  kendisinden al (`DrawToBitmap` / form alanı); fare imlecini OYNATMA, ipucunu `ToolTipController.ShowHint` ile göster.
 - **Katmanlar:** ekran → servis (iş kuralları, ör. `KullaniciServisi`) → repository → veritabanı. İş kuralı ihlali `IsKuraliException`.
 
 ## Geliştirme planı (her adım ayrı commit)
@@ -197,7 +208,7 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma: 7a Eğitim İşleri ekranı + durum makinesi ✅, 7b simülatör + canlı eğitim ekranı (ilerleme, loss grafiği) ✅, 7c Colab dışa aktarma (JSON/YAML + notebook) ✅
 8. Ana sayfa ve raporlar: 8a Ana Sayfa (özet kartları, grafikler, son işlemler) ✅, 8b Raporlar ✅
 9. Arayüz cilalama: 9a kabuk (üst çubuk, ekran eylemleri şeritte, durum çubuğu, daraltılabilir menü, logo, lacivert menü, gölgeli kartlar) ✅, 9b uygulama simgesi + iki parçalı giriş ekranı ✅,
-   9c ana sayfa akıcılığı + kart gölgesi + listelerde kesik başlıklar
+   9c ana sayfa akıcılığı + listelerde kesik başlıklar ✅, 9d analiz önizlemesi, LoRA ipuçları, süre tahmini, doğrulama kaybı ✅
 10. Birim testleri (xUnit)
 11. UML, README, son düzenlemeler
 

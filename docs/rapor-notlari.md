@@ -1027,3 +1027,62 @@ avatar menüsü, durum çubuğu (Ollama kapalı → "Bekleniyor"/"Ulaşılamadı
 ### Denenenler (%125)
 İlk görünüm, boş alanlarla giriş (uyarı simgeleri + Türkçe mesaj), yanlış şifre ("Kullanıcı adı veya şifre hatalı."), doğru şifre
 (oturum açıldı), pencere/görev çubuğu simgesi, .ico'nun 16/32/256 px görünümü.
+
+## Adım 9c: Ana Sayfa kaydırma akıcılığı ve kesik liste başlıkları
+
+### Ölçüm (önce ölç, sonra düzelt)
+Test düzeneği Ana Sayfa'yı fare tekerleğiyle 48 adım kaydırıp her adımın süresini ve hangi kontrolün kaç kez çizildiğini ölçtü (%125, 1000x660):
+
+| | Adım süresi (ortanca) | %90 | Sayfa zemini çizimi (48 adımda) |
+|---|---|---|---|
+| Önce | 74 ms | 110 ms | 670 |
+| Grafik önbelleği sonrası | 73 ms | 102 ms | 670 |
+| Opak kartlar sonrası | **11 ms** | **22 ms** | **78** |
+
+Neden: kartlar saydam zeminliydi (`BackColor = Transparent`). WinForms saydam kontrolü çizerken ANA kontrolün (temalı sayfa) zeminini
+o kontrolün altına yeniden çizer; kaydırmada her kart taşındığı için adım başına ~14 kez tema zemini çiziliyordu.
+Çözüm: kartlar opak; `BackColor` ana kontrolden miras alınır (WinForms'ta "ambient" özellik), zemin tek seferde, çift arabellekte dolar.
+Grafiklere ayrıca `CacheToMemory` verildi (çizim belleğe alınır; etkisi küçük ama zararsız).
+
+### Kesik başlıklar
+Model Kataloğu'nda "QLoRA VR…", "Ol…" (Ollama) başlıkları, Eğitim İşleri'nde "20.12.202…" tarihi kesiliyordu.
+`ListeKontrolu.KolonEkle` artık sütunun en dar hâlini başlığın tamamından (tarih sütununda biçimli örnek tarihten) dar yapmaz;
+isteğe bağlı `ornek` parametresi kısa değerlerin ("Simülasyon", "Qwen2.5") kesilmesini önler. Bütün ekranlar en küçük pencerede yatay
+kaydırma çubuğu olmadan denendi.
+
+### OOP kavramları
+- **Kalıtım:** kartlar `Control`/`Panel`'den türer; `BackColor`'ın ana kontrolden miras alınması WinForms'un sağladığı davranış.
+- **İsteğe bağlı parametre ile geriye uyumlu genişletme:** `KolonEkle(..., ornek)`; mevcut çağrılar değişmeden çalışır.
+- **Tek sorumluluk:** sütun genişlik kuralı tek yerde (`KolonEkle`), tüm liste ekranları kendiliğinden düzeldi.
+
+## Adım 9d: Eğitim platformlarından esinlenen dört görüntü iyileştirmesi
+(Hugging Face AutoTrain, Weights & Biases, OpenAI fine-tuning ekranlarından esinlenildi. Veritabanı şeması ve mevcut mantık DEĞİŞMEDİ.)
+
+| # | İyileştirme | Sınıflar |
+|---|---|---|
+| 1 | Analiz sonucunda veri setinin ilk 5 örneği (tablo) | `DatasetAnalyzer.Onizle` (yeni), `VeriSetiServisi.OnizlemeGetirAsync`, `AnalizSonucuFormu` |
+| 2 | Öneri kartındaki her LoRA ayarında ⓘ ve sade Türkçe açıklama | `LoraAciklamalari` (yeni), `KartYardimcisi.KartOlustur(..., ipucu)` |
+| 3 | "Hedef GPU'da tahmini eğitim süresi: ~X dk" (kaba tahmin) | `EgitimSuresiTahmini` (yeni, saf record) |
+| 4 | Loss grafiğinde simüle doğrulama kaybı; az veride ezberleme görünür | `DogrulamaKaybi` (yeni, saf statik sınıf), `EgitimEkraniFormu` |
+
+### OOP kavramları
+- **Template Method'un yeniden kullanımı + polimorfizm:** `Onizle`, `Analiz` ile aynı okuma adımlarını (`DosyayiOku` + soyut `OrnekleriOku`)
+  kullanır; CSV/JSON/TXT farkını alt sınıflar bilir, önizleme kodu bilmez.
+- **Factory:** önizleme de analizciyi `AnalyzerFactory`'den alır.
+- **Katmanlı mimari:** ekran dosya okumaz; servis (`OnizlemeGetirAsync`) okur, hatayı Türkçe `AnalizException`'a çevirir.
+- **Aşırı yükleme (overload):** `KartOlustur`'un ipuçlu ikinci sürümü; ilki aynen çalışır.
+- **Değiştirilemez değer nesnesi (record) ve saf fonksiyon:** `EgitimSuresiTahmini.Hesapla`, `DogrulamaKaybi.Hesapla` veritabanı/arayüz bilmez,
+  aynı girdiye aynı sonucu verir (birim testi kolay). Gürültü işin tohumundan üretilir (deterministik).
+- **Tek kaynak:** ayar açıklamaları tek sınıfta (`LoraAciklamalari`).
+
+### Hesaplar
+- **Süre:** toplam token = örnek × min(ortalama token + şablon payı, maks. dizi) × epoch; işlem ≈ 6 × parametre × token; GPU hızı bellek
+  profiline göre (T4 ~12, RTX 4090/L4 ~45, A100 ~100 TFLOPS); QLoRA ×1,4. Model indirme/yükleme hariç. Örnek: 1000 örnek, 1,5B, T4 → ~8 dk.
+- **Doğrulama kaybı:** eğitim kaybı + genelleme farkı (0,06 + 0,5/√örnek) + ezberleme (0,05·e·(epoch − x₀)^1,3; e = ezber eğilimi:
+  300/örnek · √(rank/8) · √(lr/2e-4)). 45 örnekte en düşük ~2. epoch, sonra 1,05 → 1,84; 2000 örnekte iki eğri birlikte iner.
+  Eğitim bitince doğrulama kaybı en düşüğünün %5 üstüne çıktıysa sonuçta "ezberlemeye başladı" notu gösterilir.
+
+### Zorluklar
+- Önizleme tablosunun %125 ölçekte 5 satırı göstermesi: öğe yüksekliği başlık yazısını da içeriyordu → yükseklik başlık payıyla hesaplandı,
+  dikey kaydırma kapatıldı. DevExpress tabloda öğe başlığını kendiliğinden gizliyordu → `TextVisible = true`.
+- Analiz penceresi büyük dosyada beklemesin diye önizleme pencere açıldıktan sonra arka planda okunur.

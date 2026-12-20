@@ -66,6 +66,21 @@ namespace ModelEgitimAsistani.Analiz
                 dil, gorev, gerekce, okuma.Alanlar, dagilim, okuma.Uyarilar);
         }
 
+        /// <summary>
+        /// Dosyanın İLK birkaç örneğini döndürür (analiz penceresindeki önizleme tablosu için). Analiz yapmaz, hiçbir şey kaydetmez:
+        /// <see cref="Analiz"/> ile AYNI okuma adımlarını (<see cref="DosyayiOku"/> + alt sınıfın <see cref="OrnekleriOku"/>'su)
+        /// yeniden kullanır; böylece tabloda görünen alanlar, analizin gördüğüyle birebir aynıdır (polimorfizm: biçimi alt sınıf bilir).
+        /// </summary>
+        public OkumaSonucu Onizle(string dosyaYolu, int adet = 5)
+        {
+            var (icerik, _, kodlamaUyarisi) = DosyayiOku(dosyaYolu);
+            if (string.IsNullOrWhiteSpace(icerik))
+                throw new AnalizException("Dosya boş ya da yalnızca boşluk içeriyor.");
+            var okuma = OrnekleriOku(icerik, dosyaYolu);
+            var uyarilar = kodlamaUyarisi is null ? new List<string>() : [kodlamaUyarisi];
+            return new OkumaSonucu(okuma.Ornekler.Take(adet).ToList(), okuma.Alanlar, uyarilar);
+        }
+
         // ------------------------------------------------------------ 1) Dosya okuma
 
         /// <summary>

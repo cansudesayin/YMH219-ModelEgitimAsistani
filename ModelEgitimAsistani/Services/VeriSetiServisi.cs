@@ -110,6 +110,24 @@ namespace ModelEgitimAsistani.Services
             return sonuc;
         }
 
+        /// <summary>
+        /// Veri setinin ilk <paramref name="adet"/> örneğini okur (yalnızca görüntü için; hiçbir şey kaydedilmez).
+        /// Dosya okunamazsa Türkçe <see cref="AnalizException"/> fırlatır (ör. dosya taşınmış).
+        /// </summary>
+        public async Task<OkumaSonucu> OnizlemeGetirAsync(VeriSeti veriSeti, int adet = 5)
+        {
+            DatasetAnalyzer analizci = analizciFabrikasi.Olustur(veriSeti.DosyaYolu);   // FACTORY: biçime uygun analizci
+            try
+            {
+                return await Task.Run(() => analizci.Onizle(veriSeti.DosyaYolu, adet));
+            }
+            catch (AnalizException) { throw; }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or OutOfMemoryException)
+            {
+                throw new AnalizException($"Dosya okunamadı: {ex.Message}");
+            }
+        }
+
         // ------------------------------------------------------------ yardımcılar
 
         async Task<VeriSeti> MevcutuGetirAsync(int id) =>
