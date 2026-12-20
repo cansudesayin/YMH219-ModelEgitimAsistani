@@ -15,6 +15,7 @@ kural tabanlı öneriye geçilir ve bu kullanıcıya açıkça gösterilir.
 - [Ekran görüntüleri](#ekran-görüntüleri)
 - [Özellikler](#özellikler)
 - [Kullanılan teknolojiler](#kullanılan-teknolojiler)
+- [Çalıştırılabilir sürüm](#çalıştırılabilir-sürüm)
 - [Kurulum ve çalıştırma](#kurulum-ve-çalıştırma)
 - [Yapay zekâ için Ollama (WSL)](#yapay-zekâ-için-ollama-wsl)
 - [Örnek veriler ve demo akışı](#örnek-veriler-ve-demo-akışı)
@@ -104,6 +105,34 @@ Görüntüler [`docs/ekran-goruntuleri/`](docs/ekran-goruntuleri/) klasöründed
 | DevExpress SVG simge kütüphanesi | Menü, şerit ve düğme simgeleri |
 
 Hangi parçaların özel çizildiği dahil ayrıntılı tablo: [docs/rapor-notlari.md](docs/rapor-notlari.md#devexpress-bileşenleri-ve-özel-çizim).
+
+## Çalıştırılabilir sürüm
+
+**v1.0** için .NET ve DevExpress kurulu olmayan bir bilgisayarda da çalışan, kendi çalışma ortamını içeren
+(self-contained, Windows 10 / 11, 64 bit) bir paket hazırlanmıştır: `ModelEgitimAsistani-v1.0-win-x64.zip` (~223 MB).
+
+> Paket GitHub Releases'te **yayımlanmamaktadır**: arayüz bileşenleri DevExpress'in deneme sürümüdür ve deneme lisansı
+> DevExpress kütüphanelerinin yeniden dağıtılmasına izin vermez. Paket ders değerlendirmesi için doğrudan teslim edilir;
+> diğer kullanıcılar uygulamayı [kaynaktan derleyebilir](#kurulum-ve-çalıştırma).
+
+Paketin içeriği:
+
+```
+ModelEgitimAsistani-v1.0/
+├── NASIL-CALISTIRILIR.txt   kısa kullanım kılavuzu (demo hesabı, Ollama notu, kısa demo)
+├── Uygulama/                ModelEgitimAsistani.exe ve gerekli tüm dosyalar
+└── ornek-veriler/           örnek CSV / JSON / TXT veri setleri
+```
+
+**Nasıl çalıştırılır**
+1. Zip'in tamamını yazma izniniz olan bir klasöre çıkarın (ör. Masaüstü). `Program Files` içine çıkarmayın:
+   uygulama veritabanını kendi klasörüne (`Uygulama\Veri`) yazar.
+2. `Uygulama\ModelEgitimAsistani.exe` dosyasını çift tıklayın. Windows SmartScreen uyarı verirse
+   **Ek bilgi → Yine de çalıştır**. Açılışta "About DevExpress" penceresi çıkarsa kapatın (deneme sürümü bildirimi).
+3. `admin` / `admin123` ile giriş yapın; örnek veri setleri `ornek-veriler` klasöründedir.
+
+Ollama kurulu değilse uygulama yine tam çalışır: öneriler **kural tabanlı** yapılır ve bu, öneri kartında ve durum
+çubuğunda açıkça gösterilir. Yapay zekâ önerisi için [Ollama bölümüne](#yapay-zekâ-için-ollama-wsl) bakın.
 
 ## Kurulum ve çalıştırma
 

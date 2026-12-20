@@ -69,3 +69,6 @@ ColabExport/
 
 # Yerel geliştirme talimatları (yalnızca bu bilgisayarda; tasarım bilgisi docs/proje-tasarimi.md içinde)
 CLAUDE.md
+
+# Dağıtım paketi (zip); repoya girmez
+dagitim/
