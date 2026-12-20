@@ -12,7 +12,7 @@ namespace ModelEgitimAsistani.Views
     /// (ve onlara bağlı öneri/eğitim kayıtlarını) de siler; onay sorusu bunu açıkça söyler.
     /// </summary>
     public class ProjelerView(ProjeServisi servis, IRepository<Proje> repository, OturumBilgisi oturum)
-        : CrudView<Proje>(repository)
+        : CrudView<Proje>(repository, oturum)
     {
         // Form açılırken senkron kullanılacağı için sahip adayları liste yüklenirken önceden alınır.
         List<Kullanici> _sahipAdaylari = [];
@@ -38,7 +38,7 @@ namespace ModelEgitimAsistani.Views
         }
 
         protected override KayitDialogu YeniDialogOlustur() =>
-            new ProjeFormu(servis, duzenlenen: null, _sahipAdaylari, varsayilanSahipId: oturum.AktifKullanici!.Id);
+            new ProjeFormu(servis, duzenlenen: null, _sahipAdaylari, varsayilanSahipId: Oturum.AktifKullanici!.Id);
 
         protected override KayitDialogu DuzenleDialogOlustur(Proje kayit) =>
             new ProjeFormu(servis, kayit, _sahipAdaylari, varsayilanSahipId: kayit.KullaniciId);

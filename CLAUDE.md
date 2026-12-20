@@ -58,7 +58,9 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
   karşılaşılan zorluklar (ER şeması ve UML için malzeme).
 
 ## Arayüz tasarım kuralları (arayüz kalitesi 10 puan — 4. adımdan itibaren TÜM ekranlarda)
-- **WXI teması**, **tek bir vurgu rengi**; her yerde tutarlı (ekranlara özel renk/tema yok).
+- **WXI teması**, **tek bir vurgu rengi** (WXI mavisi); her yerde tutarlı (ekranlara özel renk/tema yok). Kullanıcı onaylı
+  istisnalar: koyu lacivert sol menü zemini, Ana Sayfa kart simge renkleri (proje mavi, veri seti mor, bekleyen turuncu,
+  tamamlanan yeşil), kırmızı hata durumu. Mavi tema DEĞİŞTİRİLMEZ.
 - Menü öğeleri ve Ribbon düğmelerinde **DevExpress SVG simgeleri**.
 - **Ana sayfa:** 4 özet kartı (Toplam Proje, Veri Seti, Bekleyen Eğitim, Tamamlanan Eğitim),
   durum grafiği ve son işlemler listesi.
@@ -85,7 +87,12 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
   `KayitDialogu`'ndan türetilir. Yeni CRUD ekranı = `CrudView<T>` + `KayitDialogu` alt sınıfı (bkz. `Views/Ortak/`).
 - **SVG simgeleri her zaman `Simgeler.Al(yol)` ile yüklenir** (DevExpress yoldaki boşlukları `%20` ister; aksi halde
   sessizce null döner ve simge görünmez). Doğrudan `ImageResourceCache...GetSvgImage` ÇAĞIRMA.
-- Renkler yalnızca `TemaRenkleri` sınıfından alınır (vurgu = WXI'nın birincil rengi; durum renkleri gri/turuncu/yeşil).
+- Renkler yalnızca `TemaRenkleri` sınıfından alınır (vurgu = WXI'nın birincil rengi; durum renkleri gri/turuncu/yeşil/kırmızı;
+  menü renkleri `Menu*`; kart rengi `Mor`).
+- **Ortak görünüm `Stil` sınıfında** (`Views/Ortak/Stil.cs`): gölgeli yuvarlak kart (`Stil.KartCiz`, gölge payı kontrolün İÇİNDE:
+  `Stil.GolgePayi`), `KartPaneli` (başlıklı kart kabı; Ana Sayfa panelleri ve listelerin tablosu), `BirincilDugme` (Kaydet, Başlat:
+  vurgu zemin + beyaz simge), `TabloGorunumu` (gri başlık satırı, KALIN DEĞİL: kalın başlık sütunları kesiyordu), `FormKenari`,
+  `BeyazaBoya` (renkli SVG'yi beyaz yapar). Yeni ekran/form bunları kullanır; ölçüyü tek tek yazma.
 - Tema değiştirme arayüzü kaldırıldı (tek vurgu rengi kuralı). DevExpress yazıları `TurkceYerellestirme` ile Türkçe.
 - **Ekran ölçeklendirmesi (DPI):** kullanıcının ekranı %125; uygulama PerMonitorV2 çalışır. Koddan verilen sabit pikseller
   kendiliğinden büyümez: kontrol boyutları `LogicalToDeviceUnits(px)` ile ölçeklenir; **pencere yüksekliği sabit yazılmaz**,
@@ -149,9 +156,28 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
   Rapor arayüz bilmez: sütunları `RaporKolonu` (alan, başlık, pay, biçim, alt toplam, rozet türü) ile TANIMLAR; `RaporlarView` tabloyu
   bu tanımdan kurar. Yeni rapor = alt sınıf + `ServisKayitlari`'nda bir satır. Veri `RaporServisi.KaynakGetirAsync` (diğer servislerin
   `ListeleAsync`'i → yetki tek yerde). `RaporFiltresi` kurucuda doğrular (bitiş < başlangıç → `DogrulamaException`). PDF/Excel/yazdırma
-  `RaporYazdirici` (ekrandaki tabloyu aktarır). Rapor sütunları EN KÜÇÜK ana pencereye (rapor alanı ~730 mantıksal px) sığmalı:
+  `TabloAktarici` (ekrandaki tabloyu aktarır; listelerin Excel/PDF'e Aktar'ı da bunu kullanır). Rapor sütunları EN KÜÇÜK ana pencereye (rapor alanı ~730 mantıksal px) sığmalı:
   sütun başlığın tamamından ve biçimli örnek değerden dar olmaz; sığmıyorsa sütunları birleştir/azalt (başlık sarma KULLANMA, "E…" yapıyor).
   DevExpress `SummaryItemType.Average` boş hücreyi 0 sayar → ortalama `Custom` ile hesaplanır. `DateEdit` boş başlamaz: `EditValue = null` ver.
+- **Kabuk (9a):** `AccordionShellForm.Kabuk.cs` (partial). Üst çubukta solda Geri/İleri (yalnızca ok), sağda avatar menüsü
+  (Şifremi Değiştir / Çıkış Yap); altta `RibbonStatusBar` (yapay zekâ durumu + Yeniden Dene, veritabanı, sürüm); sol menü
+  `NavigationControl` olarak pencerenin tepesine uzanır, daraltılınca öğeler grupsuz simge listesi olur (`MenuElemanlariniKur(duz)`).
+  Menü öğesi aramak için `navigationAccordion.GetElements()` kullan (gruplu/düz iki hâli de kapsar).
+  Menü görünümü `AccordionShellForm.Menu.cs`: öğeler `CustomDrawElement` ile KENDİMİZ çizilir (lacivert zemin, beyaz simge,
+  seçili = yuvarlak vurgu zemin + kalın). Açık genişlik `MenuGenisligi` (240 mantıksal); DevExpress açarken genişliği yeniden
+  ölçekliyordu, `StateChanged`'de sabitlenir. Daraltılmış menü ipucu `MenuIpucu` (ToolTipController + CalcHitInfo).
+  Üst çubuğun ortası açık ekranın adı (`BasligiGuncelle`): ÖNCE `ApplicationCaption`, SONRA `Text` (şerit form metnini ezer).
+- **Grafik tuzakları:** grafik metinleri (TotalLabel vb.) HTML biçimini DESTEKLEMEZ (etiketler düz yazı çıkar). Halkanın ortasındaki
+  "Toplam" + sayı `AnaSayfaView.MerkezYazisiniCiz` ile `CustomPaint`'te çizilir; halkanın yeri isabet testiyle ölçülür ve bunun için
+  `RuntimeHitTesting = true` ŞART (yoksa `CalcHitInfo` hiçbir şey bulmaz). Açıklama işareti `CustomDrawSeriesPoint` ile yuvarlak.
+- **Ekran eylemleri:** eylem düğmeleri ekranda DEĞİL, yalnızca şeritte. Ekran `IEkranEylemleri` uygular ve `EkranEylemi` listesi
+  verir (başlık, simge, grup, ipucu, `Etkin`/`Gorunur` → `Degisti` olayı); kabuk ekran değişince şeridi bu listeden kurar, eylemi
+  olmayan ekranda (Ana Sayfa) şerit gizlenir. CRUD ekranında ek eylem = `Liste.EkEylemEkle(...)`; Excel/PDF'e Aktar `CrudView`
+  tarafından otomatik eklenir. Ekranda kalanlar: arama kutusu, rapor filtreleri, eğitim ekranının Başlat/Durdur'u, formların
+  Kaydet/Vazgeç'i. `CrudView` kurucusu `OturumBilgisi` de alır (alt sınıflar `Oturum` özelliğini kullanır).
+  `ListeKontrolu.UstBolumEkle(kontrol, tablonunUstune)`.
+- **Logo:** `Views/Ortak/Logo.cs` (`Logo.Svg`, `Logo.Beyaz`, `Logo.Resim(px)`, `UygulamaAdi`); SVG'ler gömülü kaynak
+  (`Resources/Images/logo*.svg`). DevExpress SVG çizicisi `<text>` öğesini çizmez (avatar GDI+ ile çizilir).
 - **Katmanlar:** ekran → servis (iş kuralları, ör. `KullaniciServisi`) → repository → veritabanı. İş kuralı ihlali `IsKuraliException`.
 
 ## Geliştirme planı (her adım ayrı commit)
@@ -163,12 +189,8 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama bağlantısı (WSL2, `qwen2.5:3b`): 6a kural tabanlı + Öneriler ekranı ✅, 6b LlmRecommender + Ollama ✅
 7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma: 7a Eğitim İşleri ekranı + durum makinesi ✅, 7b simülatör + canlı eğitim ekranı (ilerleme, loss grafiği) ✅, 7c Colab dışa aktarma (JSON/YAML + notebook) ✅
 8. Ana sayfa ve raporlar: 8a Ana Sayfa (özet kartları, grafikler, son işlemler) ✅, 8b Raporlar ✅
-9. Arayüz cilalama:
-   - Ribbon'da her ekrana özel eylemler (Yeni, Düzenle, Sil, Excel/PDF'e Aktar vb.) olsun ya da Ribbon sadeleştirilsin; boş alan kalmasın.
-   - Şablondan kalan "Dosya" sekmesi kaldırılsın.
-   - Uygulamaya logo/simge (pencere, görev çubuğu, giriş ekranı).
-   - Giriş ekranı daha çekici olsun (logo, vurgu rengi).
-   - Listelerde kesik sütun başlıkları ve hücreler düzeltilsin.
+9. Arayüz cilalama: 9a kabuk (üst çubuk, ekran eylemleri şeritte, durum çubuğu, daraltılabilir menü, logo, lacivert menü, gölgeli kartlar) ✅, 9b uygulama simgesi +
+   iki parçalı giriş ekranı, 9c ana sayfa akıcılığı + kart gölgesi + listelerde kesik başlıklar
 10. Birim testleri (xUnit)
 11. UML, README, son düzenlemeler
 

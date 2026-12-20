@@ -57,7 +57,7 @@ namespace ModelEgitimAsistani.Views.Ortak
             _yerlesim.Dock = DockStyle.Fill;
             _yerlesim.AutoScroll = false;   // kaydırma çubuğu çıkmasın; pencere içeriğe göre boyutlanır
             _yerlesim.Root.GroupBordersVisible = false;
-            _yerlesim.Root.Padding = new DevExpress.XtraLayout.Utils.Padding(24, 24, 20, 16);
+            _yerlesim.Root.Padding = Stil.FormKenari;
             Controls.Add(_yerlesim);
         }
 
@@ -139,6 +139,7 @@ namespace ModelEgitimAsistani.Views.Ortak
             _kaydetDugmesi.ImageOptions.SvgImage = Simgeler.Al("svgimages/outlook inspired/save.svg");
             _kaydetDugmesi.ImageOptions.SvgImageSize = new Size(18, 18);
             _kaydetDugmesi.Click += KaydetDugmesi_Click;
+            Stil.BirincilDugme(_kaydetDugmesi);   // asıl eylem vurgu renginde
 
             _vazgecDugmesi.Text = "Vazgeç";
             _vazgecDugmesi.DialogResult = DialogResult.Cancel;

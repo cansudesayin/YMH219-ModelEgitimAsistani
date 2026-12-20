@@ -14,7 +14,8 @@ namespace ModelEgitimAsistani.Views.Ortak
     /// Uygulamadaki TÜM renkler buradan gelir; böylece görünüm her ekranda tutarlı kalır.
     ///
     /// Tek vurgu rengi kuralı: vurgu rengi sabit bir değer değil, WXI temasının kendi birincil ("Primary") rengidir.
-    /// Durum renkleri (gri / turuncu / yeşil) vurgu rengi değil, anlam taşıyan sabit renklerdir.
+    /// Durum renkleri (gri / turuncu / yeşil / kırmızı) vurgu rengi değil, anlam taşıyan sabit renklerdir.
+    /// Kullanıcı kararıyla iki istisna: koyu lacivert sol menü zemini ve Ana Sayfa kartlarının ayırt edici simge renkleri.
     /// </summary>
     public static class TemaRenkleri
     {
@@ -54,6 +55,21 @@ namespace ModelEgitimAsistani.Views.Ortak
         public static readonly Color Gri = Color.FromArgb(0x6B, 0x72, 0x80);
         public static readonly Color Turuncu = Color.FromArgb(0xD9, 0x77, 0x06);
         public static readonly Color Yesil = Color.FromArgb(0x16, 0x84, 0x4F);
+        /// <summary>Hata / ulaşılamıyor (ör. durum çubuğunda Ollama'ya ulaşılamadı).</summary>
+        public static readonly Color Kirmizi = Color.FromArgb(0xC8, 0x2B, 0x2B);
+        /// <summary>Ana Sayfa'daki "Veri Seti" kartının simge rengi (kartlar birbirinden ayırt edilsin diye; kullanıcı kararı).</summary>
+        public static readonly Color Mor = Color.FromArgb(0x7C, 0x3A, 0xED);
+
+        // ---- Sol menü (koyu lacivert; kullanıcı kararıyla "tek vurgu rengi" kuralına istisna: zemin rengi, vurgu değil)
+
+        /// <summary>Sol menünün zemini (logo alanı dahil).</summary>
+        public static readonly Color MenuZemini = Color.FromArgb(0x0F, 0x1E, 0x3C);
+        /// <summary>Fare üzerindeki menü öğesinin zemini (zeminden biraz açık).</summary>
+        public static readonly Color MenuUzerinde = Color.FromArgb(0x1E, 0x31, 0x55);
+        /// <summary>Menü öğesi yazısı.</summary>
+        public static readonly Color MenuYazisi = Color.FromArgb(0xE5, 0xE9, 0xF0);
+        /// <summary>Menü grup başlığı (küçük, büyük harfli etiket).</summary>
+        public static readonly Color MenuGrupYazisi = Color.FromArgb(0x8A, 0x97, 0xAD);
 
         /// <summary>Eğitim durumuna göre rozet: Bekliyor gri, Çalışıyor turuncu, Bitti yeşil.</summary>
         public static Rozet EgitimDurumuRozeti(EgitimDurumu durum) => durum switch

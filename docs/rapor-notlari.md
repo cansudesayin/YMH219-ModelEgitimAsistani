@@ -929,3 +929,67 @@ projeleri), proje filtresi, tarih aralığı (Kasım / Aralık, aynı gün iki u
 değişmez), arama ile boş sonuç, Temizle, PDF ve Excel çıktısı (scratchpad'e; içerik okunarak denetlendi), kilitli dosyaya yazma
 (IOException → Türkçe mesaj), 740 / 1180 / 1500 mantıksal genişlik, gerçek ana pencerede en küçük boyut ve tam ekran.
 Kaydet ve yazdır pencereleri testte açılmadı (kullanıcı klasörlerine yazmamak için).
+
+## Adım 9a: Kabuk (üst çubuk, ekran eylemleri, durum çubuğu, sol menü, logo)
+
+### Eklenen / değişen sınıflar
+| Sınıf | Görev |
+|---|---|
+| `EkranEylemi` (Views/Ortak) | Ekranın bir işlemi: başlık, simge, grup, ipucu, `Etkin`, `Gorunur`, `CalistirAsync`. Durumu değişince `Degisti` olayı. |
+| `IEkranEylemleri` (arayüz) | "Bu ekranın işlemleri şunlar" sözleşmesi: `IReadOnlyList<EkranEylemi> Eylemler`. |
+| `AccordionShellForm.Kabuk.cs` (partial) | Üst çubuk (avatar menüsü), şeridi ekran eylemlerinden kurma, durum çubuğu, daraltılabilir sol menü. |
+| `MenuBasligi` | Sol menünün tepesindeki logo + ad; kendi çizilir, tıklanınca menüyü daraltır / açar. |
+| `Logo` (Views/Ortak) | Yeni mavi-beyaz logo (yükselen eğri: "eğitimle düşen loss / yükselen başarı"); SVG gömülü kaynak. |
+| `TabloAktarici` (eski `RaporYazdirici`) | Herhangi bir tabloyu PDF / Excel'e aktarır, yazdırır; artık tüm listeler kullanır. |
+| `ListeKontrolu` | Düğme çubuğu kalktı; Yeni/Düzenle/Sil/Yenile artık `EkranEylemi`. `EkEylemEkle`, `DisaAktarmaEylemleriniEkle`. |
+| `CrudView<T>`, `RaporlarView` | `IEkranEylemleri` uygular. |
+
+### Kullanılan OOP kavramları
+- **Arayüz + polimorfizm:** kabuk açılan ekranın türünü bilmez; yalnızca `IEkranEylemleri` olup olmadığına bakar ve
+  eylemlerini şeride koyar. Kullanıcılar, Projeler, Raporlar... hepsi aynı kodla şeride yansır.
+- **Gözlemci (Observer):** `EkranEylemi.Degisti` olayı. Ekran yalnızca `Etkin = false` der; şeritteki düğme kendiliğinden
+  kapanır. Ekran şeridi, şerit ekranı tanımaz (gevşek bağ).
+- **Kapsülleme:** `CalistirAsync` eylem kapalı ya da gizliyken hiçbir şey yapmaz; kural eylemin içinde.
+- **Bileşim:** `ListeKontrolu` eylemleri barındırır; `CrudView` ve `RaporlarView` ondan alır.
+- **Kısmi (partial) sınıf:** ana pencere üç dosyaya bölündü: menü/ekranlar, gezinme geçmişi, kabuk.
+- **Tek sorumluluk:** `TabloAktarici` yalnızca aktarma yapar; rapor ve listeler aynı kodu kullanır (tekrar yok).
+
+### Tasarım kararları
+- İşlem düğmeleri yalnızca şeritte; ekranda arama kutusu, rapor filtreleri, eğitim ekranının Başlat/Durdur'u ve formların
+  Kaydet/Vazgeç'i kalır (kullanıcı kararı).
+- İşlemi olmayan ekranda (Ana Sayfa) şerit tamamen gizlenir; sekme başlıkları ve "Dosya" düğmesi kaldırıldı.
+- Sol menü pencerenin tepesine kadar uzanır (`NavigationControl`, `StretchToTop`): logo sol üstte, şerit açılıp kapanınca
+  menü yerinden oynamaz.
+- Daraltılmış menüde gruplar kaldırılır, öğeler simge listesi olur (DevExpress daraltılmış grubu dikey yazıyla gösteriyordu).
+
+### Karşılaşılan zorluklar
+- `RibbonControl.BeginUpdate/EndUpdate` dışarıya kapalı → `SuspendLayout/ResumeLayout`.
+- Başlık çubuğu öğe adlarını her durumda yazıyor → Geri/İleri'nin adı boş, adı ipucunda ("Geri: Projeler (Alt+Sol ok)").
+- DevExpress SVG çizicisi `<text>` öğesini çizmiyor → baş harfli avatar GDI+ ile, ekran ölçeğine göre çiziliyor.
+- Daraltılmış menüde öğe arama yalnızca grupların içine bakıyordu → `GetElements()` (tüm öğeler).
+
+### Denenenler (%125 ölçek)
+Yönetici (en küçük 1000x660 ve tam ekran) ve normal kullanıcı (orta boy): tüm ekranlarda şeridin içeriği, seçim olmadan
+Düzenle/Sil/Aktar kapalı, Model Kataloğu'nda normal kullanıcıya Yeni/Düzenle/Sil kilitli, Kullanıcılar menüde yok;
+menüyü daraltma/açma (seçili ekran korunur, geçmişe yeni kayıt düşmez), daraltılmışken ekran değiştirme ve Geri,
+avatar menüsü, durum çubuğu (Ollama kapalı → "Bekleniyor"/"Ulaşılamadı" + Yeniden Dene).
+
+### 9a cilalama (kullanıcı kontrolünden sonra)
+- **Yeni sınıflar:** `Stil` (statik: ortak görünüm kuralları), `KartPaneli` (Panel'den türer, kendi çizilir: gölgeli kart kabı),
+  `AccordionShellForm.Menu.cs` (partial: menü çizimi). `OzetKarti` yeniden çizildi (gölge, renkli daire içinde beyaz simge,
+  tek satır alt bilgi + ipucu).
+- **OOP:** *kalıtım + override* (`KartPaneli : Panel`, `OnPaint`/`OnLayout` ezilir), *tek sorumluluk ve tekrar etmeme*
+  (gölge, birincil düğme, tablo başlığı tek yerde: `Stil`), *olay güdümlü özel çizim* (`CustomDrawElement`, `CustomPaint`,
+  `CustomDrawSeriesPoint`), *kapsülleme* (menü görünümü kabuğun ayrı bir partial dosyasında, dışarıya yalnızca `MenuIpucu`).
+- **Tasarım kararları:** sol menü koyu lacivert (WXI'nın açık menüsü yerine kendi çizimimiz), kart simgelerinde ayırt edici renkler,
+  durum noktasında kırmızı = ulaşılamadı. Mavi vurgu rengi değişmedi (kullanıcı kararı).
+- **Zorluklar:**
+  - Menü her açılışta genişliyordu: DevExpress açık genişliği ekran ölçeğiyle bir kez daha büyütüyordu → genişlik her açılışta sabitleniyor.
+  - Grafik etiketleri HTML desteklemiyor → "Toplam" ve sayı elle çiziliyor. Halkanın yeri DevExpress'ten okunamadığı için
+    orta dikey çizgide isabet testiyle ölçülüyor (`RuntimeHitTesting` açık olmadan isabet testi boş dönüyordu).
+  - Şeridin başlığı form metnini eziyordu → önce şerit başlığı, sonra görev çubuğu metni atanıyor.
+  - Kalın tablo başlığı en küçük pencerede başlıkları kesti ("Ol…") → başlık gri ama normal kalınlıkta.
+  - Mavi Kaydet düğmesinde koyu simge kayboluyordu → simge beyaza boyanıyor.
+- **Denenenler (%125):** en küçük / orta / tam ekran, yönetici ve normal kullanıcı; 5 kez daralt-aç (genişlik hep 300 px = 240
+  mantıksal), dört ekranda yatay kaydırma çubuğu yok, daraltılmış menüde her öğenin ipucu, Ollama erişilemezken kırmızı nokta,
+  halka merkezi ölçümü, Yeni Proje formu (birincil düğme).

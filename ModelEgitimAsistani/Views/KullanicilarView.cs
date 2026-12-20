@@ -11,13 +11,13 @@ namespace ModelEgitimAsistani.Views
     /// Silme işlemi iş kurallarını uygulayan <see cref="KullaniciServisi"/> üzerinden yapılır.
     /// </summary>
     public class KullanicilarView(KullaniciServisi servis, IRepository<Kullanici> repository, OturumBilgisi oturum)
-        : CrudView<Kullanici>(repository)
+        : CrudView<Kullanici>(repository, oturum)
     {
         protected override string Baslik => "Kullanıcılar";
 
         // Yetki kuralı: bu ekranı yalnızca yöneticiler kullanabilir.
         protected override string? ErisimEngeli =>
-            oturum.YoneticiMi ? null : "Kullanıcı yönetimi yalnızca yöneticilere açıktır.";
+            Oturum.YoneticiMi ? null : "Kullanıcı yönetimi yalnızca yöneticilere açıktır.";
 
         protected override string BosListeMesaji =>
             "Henüz kullanıcı yok. Eklemek için \"Yeni\" düğmesine tıklayın.";
@@ -39,7 +39,7 @@ namespace ModelEgitimAsistani.Views
             new KullaniciFormu(servis, duzenlenen: null, kendiHesabi: false);
 
         protected override KayitDialogu DuzenleDialogOlustur(Kullanici kayit) =>
-            new KullaniciFormu(servis, kayit, kendiHesabi: kayit.Id == oturum.AktifKullanici?.Id);
+            new KullaniciFormu(servis, kayit, kendiHesabi: kayit.Id == Oturum.AktifKullanici?.Id);
 
         protected override string KayitAdi(Kullanici kayit) => $"{kayit.AdSoyad} ({kayit.KullaniciAdi})";
 

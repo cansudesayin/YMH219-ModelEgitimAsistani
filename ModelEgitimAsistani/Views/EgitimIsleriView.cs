@@ -6,6 +6,7 @@ using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Egitim;
 using ModelEgitimAsistani.Repositories;
 using ModelEgitimAsistani.Services;
+using ModelEgitimAsistani.Services.Kimlik;
 using ModelEgitimAsistani.Views.Ortak;
 
 namespace ModelEgitimAsistani.Views
@@ -34,15 +35,17 @@ namespace ModelEgitimAsistani.Views
         bool _yenileniyor;
 
         public EgitimIsleriView(EgitimServisi servis, EgitimYoneticisi yonetici, ColabDisaAktarmaServisi disaAktarma,
-                                IRepository<TrainingJob> repository) : base(repository)
+                                IRepository<TrainingJob> repository, OturumBilgisi oturum) : base(repository, oturum)
         {
             this.servis = servis;
             this.yonetici = yonetici;
             this.disaAktarma = disaAktarma;
-            Liste.EkDugmeEkle("Eğitim Ekranı", "svgimages/spreadsheet/createlinechart.svg",
-                async (_, _) => await EgitimEkraniniAcAsync(SeciliKayit?.Id), genislik: 150, secimGerekir: true);
-            Liste.EkDugmeEkle("Colab'a Aktar", "svgimages/export/exportfile.svg",
-                async (_, _) => await ColabaAktarAsync(), genislik: 150, secimGerekir: true);
+            Liste.EkEylemEkle("Eğitim Ekranı", "svgimages/spreadsheet/createlinechart.svg",
+                () => EgitimEkraniniAcAsync(SeciliKayit?.Id), "Eğitim", secimGerekir: true,
+                ipucu: "Seçili işin canlı eğitim ekranını aç (ilerleme, loss grafiği, Başlat/Durdur)");
+            Liste.EkEylemEkle("Colab'a Aktar", "svgimages/export/exportfile.svg",
+                ColabaAktarAsync, "Eğitim", secimGerekir: true,
+                ipucu: "Seçili iş için Google Colab notebook'u ve yapılandırma dosyalarını oluştur");
 
             yonetici.Ilerledi += YoneticiOlayi;
             yonetici.DurumDegisti += YoneticiOlayi;

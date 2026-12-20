@@ -30,11 +30,7 @@
         {
             components = new System.ComponentModel.Container();
             ribbonControl1 = new DevExpress.XtraBars.Ribbon.RibbonControl();
-            bsiKullanici = new DevExpress.XtraBars.BarStaticItem();
-            bbiCikis = new DevExpress.XtraBars.BarButtonItem();
-            bbiSifreDegistir = new DevExpress.XtraBars.BarButtonItem();
             ribbonPageGenel = new DevExpress.XtraBars.Ribbon.RibbonPage();
-            ribbonPageGroupOturum = new DevExpress.XtraBars.Ribbon.RibbonPageGroup();
             navigationAccordion = new DevExpress.XtraBars.Navigation.AccordionControl();
             viewNavigationFrame = new DevExpress.XtraBars.Navigation.NavigationFrame();
             ((System.ComponentModel.ISupportInitialize)ribbonControl1).BeginInit();
@@ -44,11 +40,10 @@
             // 
             // ribbonControl1
             // 
-            ribbonControl1.ApplicationButtonText = "Dosya";
             ribbonControl1.ExpandCollapseItem.Id = 0;
-            ribbonControl1.Items.AddRange(new DevExpress.XtraBars.BarItem[] { ribbonControl1.ExpandCollapseItem, bsiKullanici, bbiSifreDegistir, bbiCikis });
+            ribbonControl1.Items.AddRange(new DevExpress.XtraBars.BarItem[] { ribbonControl1.ExpandCollapseItem });
             ribbonControl1.Location = new Point(0, 0);
-            ribbonControl1.MaxItemId = 4;
+            ribbonControl1.MaxItemId = 1;
             ribbonControl1.MdiMergeStyle = DevExpress.XtraBars.Ribbon.RibbonMdiMergeStyle.Always;
             ribbonControl1.Name = "ribbonControl1";
             ribbonControl1.Pages.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPage[] { ribbonPageGenel });
@@ -56,39 +51,10 @@
             ribbonControl1.Size = new Size(1099, 201);
             ribbonControl1.ShowToolbarCustomizeItem = false;
             // 
-            // bsiKullanici
-            // 
-            bsiKullanici.Caption = "Kullanıcı";
-            bsiKullanici.Id = 1;
-            bsiKullanici.Name = "bsiKullanici";
-            // 
-            // bbiSifreDegistir
-            // 
-            bbiSifreDegistir.Caption = "Şifremi Değiştir";
-            bbiSifreDegistir.Id = 3;
-            bbiSifreDegistir.Name = "bbiSifreDegistir";
-            bbiSifreDegistir.ItemClick += OnSifreDegistirClick;
-            // 
-            // bbiCikis
-            // 
-            bbiCikis.Caption = "Çıkış Yap";
-            bbiCikis.Id = 2;
-            bbiCikis.Name = "bbiCikis";
-            bbiCikis.ItemClick += OnCikisYapClick;
-            // 
             // ribbonPageGenel
             // 
-            ribbonPageGenel.Groups.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPageGroup[] { ribbonPageGroupOturum });
             ribbonPageGenel.Name = "ribbonPageGenel";
-            ribbonPageGenel.Text = "Genel";
-            // 
-            // ribbonPageGroupOturum
-            // 
-            ribbonPageGroupOturum.ItemLinks.Add(bsiKullanici);
-            ribbonPageGroupOturum.ItemLinks.Add(bbiSifreDegistir);
-            ribbonPageGroupOturum.ItemLinks.Add(bbiCikis);
-            ribbonPageGroupOturum.Name = "ribbonPageGroupOturum";
-            ribbonPageGroupOturum.Text = "Oturum";
+            ribbonPageGenel.Text = "Eylemler";
             //
             // navigationAccordion
             //
@@ -123,8 +89,6 @@
             Controls.Add(navigationAccordion);
             Controls.Add(ribbonControl1);
             Name = "AccordionShellForm";
-            NavigationControl = navigationAccordion;
-            NavigationControlLayoutMode = DevExpress.XtraBars.Ribbon.RibbonFormNavigationControlLayoutMode.StretchToFormTitle;
             Ribbon = ribbonControl1;
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Yapay Zekâ Destekli Model Eğitim Asistanı";
@@ -139,10 +103,6 @@
         private DevExpress.XtraBars.Ribbon.RibbonControl ribbonControl1;
         private DevExpress.XtraBars.Navigation.AccordionControl navigationAccordion;
         private DevExpress.XtraBars.Navigation.NavigationFrame viewNavigationFrame;
-        private DevExpress.XtraBars.BarStaticItem bsiKullanici;
-        private DevExpress.XtraBars.BarButtonItem bbiCikis;
-        private DevExpress.XtraBars.BarButtonItem bbiSifreDegistir;
         private DevExpress.XtraBars.Ribbon.RibbonPage ribbonPageGenel;
-        private DevExpress.XtraBars.Ribbon.RibbonPageGroup ribbonPageGroupOturum;
     }
 }

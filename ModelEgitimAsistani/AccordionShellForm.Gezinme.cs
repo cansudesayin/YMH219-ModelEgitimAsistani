@@ -16,8 +16,8 @@ namespace ModelEgitimAsistani
     public partial class AccordionShellForm : IMessageFilter
     {
         readonly GezinmeGecmisi<MenuOgesi> _gecmis = new();
-        readonly BarButtonItem _geriDugmesi = new() { Caption = "Geri" };
-        readonly BarButtonItem _ileriDugmesi = new() { Caption = "İleri" };
+        readonly BarButtonItem _geriDugmesi = new() { Caption = "" };   // yalnızca ok; ad ipucunda (Hint)
+        readonly BarButtonItem _ileriDugmesi = new() { Caption = "" };
 
         /// <summary>Geçmişten gidilirken menü seçimi geçmişe YENİDEN eklenmesin diye.</summary>
         bool _gecmistenGeziliyor;
@@ -31,14 +31,15 @@ namespace ModelEgitimAsistani
 
             _geriDugmesi.ImageOptions.SvgImage = Simgeler.Al("svgimages/navigation/backward.svg");
             _ileriDugmesi.ImageOptions.SvgImage = Simgeler.Al("svgimages/navigation/forward.svg");
+            _geriDugmesi.Alignment = _ileriDugmesi.Alignment = BarItemLinkAlignment.Left;
+            _geriDugmesi.PaintStyle = _ileriDugmesi.PaintStyle = BarItemPaintStyle.Standard;   // yalnızca ok; ad ipucunda
             _geriDugmesi.ItemClick += (_, _) => GeriGit();
             _ileriDugmesi.ItemClick += (_, _) => IleriGit();
             ribbonControl1.Items.AddRange(new BarItem[] { _geriDugmesi, _ileriDugmesi });
 
-            var grup = new RibbonPageGroup("Gezinme") { AllowTextClipping = false };
-            grup.ItemLinks.Add(_geriDugmesi);
-            grup.ItemLinks.Add(_ileriDugmesi);
-            ribbonPageGenel.Groups.Insert(0, grup);
+            // Geri / İleri başlık çubuğunun solunda (logonun yanında), yalnızca simge olarak durur.
+            ribbonControl1.CaptionBarItemLinks.Insert(0, _ileriDugmesi);
+            ribbonControl1.CaptionBarItemLinks.Insert(0, _geriDugmesi);
 
             _gecmis.Degisti += (_, _) => DugmeleriGuncelle();
             DugmeleriGuncelle();
@@ -65,7 +66,7 @@ namespace ModelEgitimAsistani
         bool GecmistenGit(MenuOgesi? oge)
         {
             if (oge is null) return false;
-            var eleman = navigationAccordion.Elements.SelectMany(g => g.Elements).FirstOrDefault(x => Equals(x.Tag, oge));
+            var eleman = navigationAccordion.GetElements().FirstOrDefault(x => Equals(x.Tag, oge));
             if (eleman is null) return false;
             _gecmistenGeziliyor = true;
             try { navigationAccordion.SelectElement(eleman); }

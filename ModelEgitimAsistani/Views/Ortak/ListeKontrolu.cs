@@ -11,8 +11,12 @@ using ModelEgitimAsistani.Domain;
 namespace ModelEgitimAsistani.Views.Ortak
 {
     /// <summary>
-    /// Tüm liste ekranlarının ortak görünümü: başlık + kayıt sayısı, düğme çubuğu, arama kutusu (tablonun
-    /// arama paneli) ve tablo. Boş listede yönlendirici mesaj gösterir.
+    /// Tüm liste ekranlarının ortak görünümü: başlık + kayıt sayısı, arama kutusu (tablonun arama paneli) ve tablo.
+    /// Boş listede yönlendirici mesaj gösterir.
+    ///
+    /// Eylemler (Yeni, Düzenle, Sil, Yenile, ekrana özel ek eylemler, Excel/PDF'e aktarma) ekranda düğme olarak DEĞİL,
+    /// <see cref="EkranEylemi"/> nesneleri olarak tutulur; ana pencere onları şeritte (Ribbon) gösterir. Hangi eylemin ne zaman
+    /// etkin olduğu (seçim, salt okunur, meşgul) yine burada, tek yerde belirlenir.
     ///
     /// Bu bir BİLEŞEN (composition) olarak kullanılır: <see cref="CrudView{T}"/> içinde "has-a" ilişkisiyle bulunur.
     /// Kendisi hiçbir veritabanı kodu bilmez; yalnızca olay (event) yükseltir.
@@ -22,16 +26,21 @@ namespace ModelEgitimAsistani.Views.Ortak
         readonly PanelControl _baslikPaneli = new();
         readonly LabelControl _baslikEtiketi = new();
         readonly LabelControl _sayiEtiketi = new();
-        readonly FlowLayoutPanel _dugmeCubugu = new();
         readonly PanelControl _tabloPaneli = new();
 
         public GridControl Tablo { get; } = new();
         public GridView Gorunum { get; } = new();
 
-        public SimpleButton YeniDugmesi { get; }
-        public SimpleButton DuzenleDugmesi { get; }
-        public SimpleButton SilDugmesi { get; }
-        public SimpleButton YenileDugmesi { get; }
+        public EkranEylemi YeniEylemi { get; }
+        public EkranEylemi DuzenleEylemi { get; }
+        public EkranEylemi SilEylemi { get; }
+        public EkranEylemi YenileEylemi { get; }
+
+        /// <summary>Şeritte gösterilecek tüm eylemler (sırasıyla). Ekran bunu <see cref="IEkranEylemleri"/> ile ana pencereye verir.</summary>
+        public IReadOnlyList<EkranEylemi> Eylemler => _eylemler;
+        readonly List<EkranEylemi> _eylemler = [];
+
+        const string KayitGrubu = "Kayıt";
 
         /// <summary>Liste boşken gösterilen yönlendirici mesaj.</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -57,10 +66,14 @@ namespace ModelEgitimAsistani.Views.Ortak
             Gorunum.GridControl = Tablo;
             Tablo.Dock = DockStyle.Fill;
 
-            YeniDugmesi = DugmeOlustur("Yeni", "svgimages/icon builder/actions_add.svg", (_, _) => YeniIstendi?.Invoke(this, EventArgs.Empty));
-            DuzenleDugmesi = DugmeOlustur("Düzenle", "svgimages/icon builder/actions_edit.svg", (_, _) => DuzenleIstendi?.Invoke(this, EventArgs.Empty));
-            SilDugmesi = DugmeOlustur("Sil", "svgimages/icon builder/actions_delete.svg", (_, _) => SilIstendi?.Invoke(this, EventArgs.Empty));
-            YenileDugmesi = DugmeOlustur("Yenile", "svgimages/icon builder/actions_refresh.svg", (_, _) => YenileIstendi?.Invoke(this, EventArgs.Empty));
+            YeniEylemi = Ekle(new EkranEylemi("Yeni", "svgimages/icon builder/actions_add.svg",
+                () => YeniIstendi?.Invoke(this, EventArgs.Empty), KayitGrubu, "Yeni kayıt ekle"));
+            DuzenleEylemi = Ekle(new EkranEylemi("Düzenle", "svgimages/icon builder/actions_edit.svg",
+                () => DuzenleIstendi?.Invoke(this, EventArgs.Empty), KayitGrubu, "Seçili kaydı düzenle (satıra çift tıklamak da olur)"));
+            SilEylemi = Ekle(new EkranEylemi("Sil", "svgimages/icon builder/actions_delete.svg",
+                () => SilIstendi?.Invoke(this, EventArgs.Empty), KayitGrubu, "Seçili kaydı sil"));
+            YenileEylemi = Ekle(new EkranEylemi("Yenile", "svgimages/icon builder/actions_refresh.svg",
+                () => YenileIstendi?.Invoke(this, EventArgs.Empty), KayitGrubu, "Listeyi veritabanından yeniden yükle"));
 
             YerlesimiKur();
             TabloyuYapilandir();
@@ -80,14 +93,9 @@ namespace ModelEgitimAsistani.Views.Ortak
             // Dock sırası: önce Fill, sonra üstteki paneller (en son eklenen en üstte durur).
             _tabloPaneli.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
             _tabloPaneli.Dock = DockStyle.Fill;
-            _tabloPaneli.Padding = new Padding(Ol(16), Ol(4), Ol(16), Ol(16));
-            _tabloPaneli.Controls.Add(Tablo);
-
-            _dugmeCubugu.Dock = DockStyle.Top;
-            _dugmeCubugu.Height = Ol(48);
-            _dugmeCubugu.Padding = new Padding(Ol(16), Ol(4), 0, Ol(4));
-            _dugmeCubugu.WrapContents = false;
-            _dugmeCubugu.Controls.AddRange([YeniDugmesi, DuzenleDugmesi, SilDugmesi, YenileDugmesi]);
+            // Tablo, Ana Sayfa'daki kartlarla aynı gölgeli yuvarlak kartın içinde (Stil). Kartın gölge payı kendi içindedir.
+            _tabloPaneli.Padding = new Padding(Ol(12), 0, Ol(12), Ol(12));
+            _tabloPaneli.Controls.Add(new KartPaneli(icerik: Tablo) { Dock = DockStyle.Fill });
 
             _baslikPaneli.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
             _baslikPaneli.Dock = DockStyle.Top;
@@ -107,60 +115,85 @@ namespace ModelEgitimAsistani.Views.Ortak
             _baslikPaneli.Controls.Add(_baslikEtiketi);
 
             Controls.Add(_tabloPaneli);
-            Controls.Add(_dugmeCubugu);
             Controls.Add(_baslikPaneli);
         }
 
-        SimpleButton DugmeOlustur(string metin, string ikonYolu, EventHandler tiklama)
+        EkranEylemi Ekle(EkranEylemi eylem)
         {
-            var dugme = new SimpleButton
-            {
-                Text = metin,
-                Size = new Size(Ol(104), Ol(36)),
-                Margin = new Padding(0, 0, Ol(8), 0),
-            };
-            dugme.ImageOptions.SvgImage = Simgeler.Al(ikonYolu);
-            dugme.ImageOptions.SvgImageSize = new Size(Ol(18), Ol(18));
-            dugme.Click += tiklama;
-            return dugme;
+            _eylemler.Add(eylem);
+            return eylem;
         }
 
-        /// <summary>Yalnızca bir satır seçiliyken çalışan ek düğmeler (Düzenle/Sil gibi açılıp kapanır).</summary>
-        readonly List<SimpleButton> _secimGerektirenDugmeler = [];
+        /// <summary>Yalnızca bir satır seçiliyken çalışan ek eylemler (Düzenle/Sil gibi açılıp kapanır).</summary>
+        readonly List<EkranEylemi> _secimGerektirenler = [];
+
+        /// <summary>Yalnızca tabloda satır varken çalışan eylemler (ör. Excel'e Aktar).</summary>
+        readonly List<EkranEylemi> _satirGerektirenler = [];
 
         /// <summary>
-        /// Üst çubuğa, ekrana özel ek bir düğme ekler (ör. "Analiz Et").
-        /// <paramref name="secimGerekir"/> true ise düğme yalnızca bir satır seçiliyken etkin olur.
-        /// Ek düğmeler salt okunur ekranda da çalışır (kaydı değiştirmeyen işlemler içindir veya yetkiyi servis denetler).
+        /// Ekrana özel ek bir eylem ekler (ör. "Analiz Et"); şeritte kendi grubunda görünür.
+        /// <paramref name="secimGerekir"/> true ise eylem yalnızca bir satır seçiliyken etkin olur.
+        /// Ek eylemler salt okunur ekranda da çalışır (kaydı değiştirmeyen işlemler içindir veya yetkiyi servis denetler).
         /// </summary>
-        public SimpleButton EkDugmeEkle(string metin, string ikonYolu, EventHandler tiklama, int genislik = 140, bool secimGerekir = false)
+        public EkranEylemi EkEylemEkle(string baslik, string ikonYolu, Func<Task> calistir, string grup,
+            bool secimGerekir = false, bool satirGerekir = false, string? ipucu = null)
         {
-            var dugme = DugmeOlustur(metin, ikonYolu, tiklama);
-            dugme.Width = Ol(genislik);
-            _dugmeCubugu.Controls.Add(dugme);
-            if (secimGerekir) _secimGerektirenDugmeler.Add(dugme);
+            var eylem = Ekle(new EkranEylemi(baslik, ikonYolu, calistir, grup, ipucu));
+            if (secimGerekir) _secimGerektirenler.Add(eylem);
+            if (satirGerekir) _satirGerektirenler.Add(eylem);
             DugmeDurumlariniGuncelle();
-            return dugme;
+            return eylem;
         }
 
-        /// <summary>Yeni / Düzenle / Sil düğmelerini gizler (kayıt değiştirmeyen ekranlar için, ör. Raporlar). Yenile kalır.</summary>
+        /// <summary>Senkron iş için kolaylık aşırı yüklemesi.</summary>
+        public EkranEylemi EkEylemEkle(string baslik, string ikonYolu, Action calistir, string grup,
+            bool secimGerekir = false, bool satirGerekir = false, string? ipucu = null) =>
+            EkEylemEkle(baslik, ikonYolu, () => { calistir(); return Task.CompletedTask; }, grup, secimGerekir, satirGerekir, ipucu);
+
+        /// <summary>
+        /// Listeye "Excel'e Aktar" ve "PDF'e Aktar" eylemlerini ekler: tablo (arama ve sıralamasıyla) dosyaya yazılır.
+        /// <paramref name="olusturan"/>: belgenin başlığına yazılacak kişi (oturumdaki kullanıcı).
+        /// </summary>
+        public void DisaAktarmaEylemleriniEkle(Func<string> olusturan)
+        {
+            const string grup = "Dışa Aktar";
+            EkEylemEkle("Excel'e Aktar", "svgimages/export/exporttoxlsx.svg",
+                () => ListeyiAktar(TabloAktarici.Bicim.Excel, olusturan()), grup, satirGerekir: true,
+                ipucu: "Listeyi Excel dosyası (.xlsx) olarak kaydet");
+            EkEylemEkle("PDF'e Aktar", "svgimages/export/exporttopdf.svg",
+                () => ListeyiAktar(TabloAktarici.Bicim.Pdf, olusturan()), grup, satirGerekir: true,
+                ipucu: "Listeyi PDF dosyası olarak kaydet");
+        }
+
+        void ListeyiAktar(TabloAktarici.Bicim bicim, string olusturan)
+        {
+            var bilgi = new BelgeBilgisi(
+                Baslik,
+                $"Oluşturan: {olusturan} · {DateTime.Now:dd.MM.yyyy HH:mm}" +
+                    (string.IsNullOrWhiteSpace(Gorunum.FindFilterText) ? "" : $" · Arama: \"{Gorunum.FindFilterText}\""),
+                $"Kayıt: {Gorunum.RowCount}",
+                Baslik.ToLowerInvariant().Replace(' ', '-'));
+            TabloAktarici.KaydetVeBildir(FindForm(), Tablo, bilgi, bicim, olusturan, null);
+        }
+
+        /// <summary>Yeni / Düzenle / Sil eylemlerini gizler (kayıt değiştirmeyen ekranlar için, ör. Raporlar). Yenile kalır.</summary>
         public void CrudDugmeleriniGizle()
         {
-            YeniDugmesi.Visible = DuzenleDugmesi.Visible = SilDugmesi.Visible = false;
+            YeniEylemi.Gorunur = DuzenleEylemi.Gorunur = SilEylemi.Gorunur = false;
         }
 
         /// <summary>
-        /// Başlık ile tablo arasına bir bölüm ekler (ör. filtre çubuğu). <paramref name="dugmelerinAltina"/> false ise
-        /// başlığın hemen altına, true ise düğme çubuğunun altına (tablonun hemen üstüne) yerleşir.
+        /// Başlık ile tablo arasına bir bölüm ekler (ör. filtre çubuğu). <paramref name="tablonunUstune"/> false ise
+        /// başlığın hemen altına, true ise tablonun hemen üstüne yerleşir.
         /// (WinForms'ta Dock = Top kontrollerin sırası, koleksiyondaki sıralarına göre belirlenir: SetChildIndex.)
         /// </summary>
-        public void UstBolumEkle(Control bolum, bool dugmelerinAltina = false)
+        public void UstBolumEkle(Control bolum, bool tablonunUstune = false)
         {
             if (bolum.Parent == this) return;   // zaten burada: yeniden eklemek sırayı bozardı
             bolum.Dock = DockStyle.Top;
             Controls.Add(bolum);                // başka bir listedeyse oradan kendiliğinden çıkar
-            Controls.SetChildIndex(bolum, dugmelerinAltina
-                ? Controls.GetChildIndex(_dugmeCubugu)
+            Controls.SetChildIndex(bolum, tablonunUstune
+                ? Controls.GetChildIndex(_tabloPaneli) + 1
                 : Controls.GetChildIndex(_baslikPaneli));
         }
 
@@ -177,6 +210,7 @@ namespace ModelEgitimAsistani.Views.Ortak
             Gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
             Gorunum.FocusRectStyle = DrawFocusRectStyle.RowFocus;
             Gorunum.RowHeight = Ol(34);
+            Stil.TabloGorunumu(Gorunum);   // başlık satırı ve kenarlık her listede aynı
 
             // Arama kutusu: tablonun yerleşik arama paneli, her zaman görünür.
             Gorunum.OptionsFind.AlwaysVisible = true;
@@ -250,13 +284,18 @@ namespace ModelEgitimAsistani.Views.Ortak
             DugmeDurumlariniGuncelle();
         }
 
+        bool _mesgul;
+
         void DugmeDurumlariniGuncelle()
         {
-            // Düzenle ve Sil yalnızca bir satır seçiliyken çalışır.
-            var secili = Gorunum.IsValidRowHandle(Gorunum.FocusedRowHandle) && Gorunum.RowCount > 0;
-            DuzenleDugmesi.Enabled = secili && !SadeceOkunur;
-            SilDugmesi.Enabled = secili && !SadeceOkunur;
-            foreach (var dugme in _secimGerektirenDugmeler) dugme.Enabled = secili;
+            // Düzenle ve Sil yalnızca bir satır seçiliyken çalışır; işlem sürerken (meşgul) hiçbiri çalışmaz.
+            var secili = !_mesgul && Gorunum.IsValidRowHandle(Gorunum.FocusedRowHandle) && Gorunum.RowCount > 0;
+            YeniEylemi.Etkin = !_mesgul && !SadeceOkunur;
+            YenileEylemi.Etkin = !_mesgul;
+            DuzenleEylemi.Etkin = secili && !SadeceOkunur;
+            SilEylemi.Etkin = secili && !SadeceOkunur;
+            foreach (var e in _secimGerektirenler) e.Etkin = secili;
+            foreach (var e in _satirGerektirenler) e.Etkin = !_mesgul && Gorunum.RowCount > 0;
         }
 
         /// <summary>
@@ -271,18 +310,11 @@ namespace ModelEgitimAsistani.Views.Ortak
         }
         bool _sadeceOkunur;
 
-        /// <summary>Düğmeleri işlem sürerken kilitler / açar.</summary>
+        /// <summary>Eylemleri işlem sürerken kilitler / açar.</summary>
         public void Mesgul(bool mesgul)
         {
-            YeniDugmesi.Enabled = !mesgul && !SadeceOkunur;
-            YenileDugmesi.Enabled = !mesgul;
-            if (mesgul)
-            {
-                DuzenleDugmesi.Enabled = false;
-                SilDugmesi.Enabled = false;
-                foreach (var dugme in _secimGerektirenDugmeler) dugme.Enabled = false;
-            }
-            else DugmeDurumlariniGuncelle();
+            _mesgul = mesgul;
+            DugmeDurumlariniGuncelle();
         }
 
         // ---------------------------------------------------------------- Sütun yardımcıları

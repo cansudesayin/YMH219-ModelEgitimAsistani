@@ -2,6 +2,7 @@
 using ModelEgitimAsistani.OneriMotoru.Ollama;
 using ModelEgitimAsistani.Repositories;
 using ModelEgitimAsistani.Services;
+using ModelEgitimAsistani.Services.Kimlik;
 using ModelEgitimAsistani.Views.Ortak;
 
 namespace ModelEgitimAsistani.Views
@@ -19,12 +20,14 @@ namespace ModelEgitimAsistani.Views
         readonly OllamaIsitici isitici;
         List<VeriSeti> _veriSetiAdaylari = [];
 
-        public OnerilerView(OneriServisi servis, OllamaIsitici isitici, IRepository<Oneri> repository) : base(repository)
+        public OnerilerView(OneriServisi servis, OllamaIsitici isitici, IRepository<Oneri> repository, OturumBilgisi oturum)
+            : base(repository, oturum)
         {
             this.servis = servis;
             this.isitici = isitici;
-            Liste.EkDugmeEkle("Öneri Kartı", "svgimages/icon builder/actions_zoom.svg",
-                async (_, _) => await KartiGosterAsync(SeciliKayit?.Id), genislik: 140, secimGerekir: true);
+            Liste.EkEylemEkle("Öneri Kartı", "svgimages/icon builder/actions_zoom.svg",
+                () => KartiGosterAsync(SeciliKayit?.Id), "Öneri", secimGerekir: true,
+                ipucu: "Seçili önerinin modelini, LoRA ayarlarını ve gerekçesini büyük kartta göster");
         }
 
         protected override string Baslik => "Öneriler";

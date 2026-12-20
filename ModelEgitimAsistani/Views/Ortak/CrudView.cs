@@ -2,6 +2,7 @@
 using DevExpress.XtraGrid.Views.Grid;
 using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
+using ModelEgitimAsistani.Services.Kimlik;
 
 namespace ModelEgitimAsistani.Views.Ortak
 {
@@ -13,15 +14,21 @@ namespace ModelEgitimAsistani.Views.Ortak
     /// Alt sınıf yalnızca değişen adımları yazar: sütunlar, ekle/düzenle penceresi, başlık ve mesajlar.
     /// KOMPOZİSYON: ekranın içinde bir <see cref="ListeKontrolu"/> bulunur (has-a).
     /// GENERIC: <c>T : Varlik</c> — repository'nin türü derleme zamanında bellidir, dönüştürme (cast) gerekmez.
+    /// ARAYÜZ: <see cref="IEkranEylemleri"/> — eylemler (Yeni, Düzenle, Sil, Yenile, ek eylemler, Excel/PDF) ana pencerenin
+    /// şeridinde gösterilir; ekranda düğme çubuğu yoktur.
     /// </summary>
-    public abstract class CrudView<T> : XtraUserControl where T : Varlik
+    public abstract class CrudView<T> : XtraUserControl, IEkranEylemleri where T : Varlik
     {
         protected IRepository<T> Repository { get; }
         protected ListeKontrolu Liste { get; } = new();
 
-        protected CrudView(IRepository<T> repository)
+        /// <summary>Oturumdaki kullanıcı (dışa aktarılan belgede "Oluşturan" olarak yazılır).</summary>
+        protected OturumBilgisi Oturum { get; }
+
+        protected CrudView(IRepository<T> repository, OturumBilgisi oturum)
         {
             Repository = repository;
+            Oturum = oturum;
             Dock = DockStyle.Fill;
             Controls.Add(Liste);
 
@@ -30,6 +37,24 @@ namespace ModelEgitimAsistani.Views.Ortak
             Liste.SilIstendi += async (_, _) => await SilAsync();
             Liste.YenileIstendi += async (_, _) => await YenileAsync();
         }
+
+        /// <summary>
+        /// <see cref="IEkranEylemleri"/>: şeritte gösterilecek eylemler. Excel/PDF eylemleri ilk istendiğinde EN SONA eklenir;
+        /// böylece alt sınıfın kendi eylemleri (yapıcıda eklenenler) önce gelir.
+        /// </summary>
+        public IReadOnlyList<EkranEylemi> Eylemler
+        {
+            get
+            {
+                if (!_disaAktarmaEklendi)
+                {
+                    _disaAktarmaEklendi = true;
+                    Liste.DisaAktarmaEylemleriniEkle(() => Oturum.AktifKullanici?.AdSoyad ?? "-");
+                }
+                return Liste.Eylemler;
+            }
+        }
+        bool _disaAktarmaEklendi;
 
         // ------------------------------------------------ Alt sınıfın doldurduğu adımlar
 

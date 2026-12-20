@@ -79,7 +79,7 @@ namespace ModelEgitimAsistani.Views
             _yerlesim.Dock = DockStyle.Fill;
             _yerlesim.AutoScroll = false;
             _yerlesim.Root.GroupBordersVisible = false;
-            _yerlesim.Root.Padding = new DevExpress.XtraLayout.Utils.Padding(20, 20, 16, 12);
+            _yerlesim.Root.Padding = Stil.FormKenari;
             Controls.Add(_yerlesim);
 
             // ---- Başlık: iş adı + durum rozeti + plan özeti
@@ -116,6 +116,7 @@ namespace ModelEgitimAsistani.Views
             _durdur.ImageOptions.SvgImage = Simgeler.Al("svgimages/xaf/action_debug_stop.svg");
             _baslat.ImageOptions.SvgImageSize = _durdur.ImageOptions.SvgImageSize = new Size(16, 16);
             _baslat.Click += async (_, _) => await BaslatAsync();
+            Stil.BirincilDugme(_baslat);   // asıl eylem vurgu renginde
             _durdur.Click += async (_, _) => await DurdurAsync();
             var kapat = new SimpleButton { Text = "Kapat" };
             kapat.Click += (_, _) => Close();

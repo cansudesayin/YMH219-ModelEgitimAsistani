@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
+    <Version>0.9.0</Version>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <PublishReadyToRun>true</PublishReadyToRun>
@@ -27,8 +28,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Resources\Images\logo.svg">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Resource>
+    <!-- Uygulamanın logosu (mavi zemin / beyaz zemin); koddan Logo sınıfıyla okunur. -->
+    <EmbeddedResource Include="Resources\Images\logo.svg" LogicalName="Logo.svg" />
+    <EmbeddedResource Include="Resources\Images\logo-beyaz.svg" LogicalName="LogoBeyaz.svg" />
   </ItemGroup>
 </Project>

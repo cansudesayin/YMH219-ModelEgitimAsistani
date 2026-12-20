@@ -2,6 +2,7 @@
 using ModelEgitimAsistani.Domain;
 using ModelEgitimAsistani.Repositories;
 using ModelEgitimAsistani.Services;
+using ModelEgitimAsistani.Services.Kimlik;
 using ModelEgitimAsistani.Views.Ortak;
 
 namespace ModelEgitimAsistani.Views
@@ -17,14 +18,15 @@ namespace ModelEgitimAsistani.Views
         readonly VeriSetiServisi servis;
         List<Proje> _projeAdaylari = [];
 
-        public VeriSetleriView(VeriSetiServisi servis, IRepository<VeriSeti> repository) : base(repository)
+        public VeriSetleriView(VeriSetiServisi servis, IRepository<VeriSeti> repository, OturumBilgisi oturum)
+            : base(repository, oturum)
         {
             this.servis = servis;
-            // Ekrana özel düğmeler ortak düğme çubuğuna eklenir (ListeKontrolu composition ile hazır gelir).
-            Liste.EkDugmeEkle("Analiz Et", "svgimages/business objects/bo_kpi_definition.svg",
-                async (_, _) => await AnalizEtAsync(), genislik: 130, secimGerekir: true);
-            Liste.EkDugmeEkle("Analiz Sonucu", "svgimages/icon builder/actions_zoom.svg",
-                async (_, _) => await SonucuGosterAsync(SeciliKayit?.Id), genislik: 150, secimGerekir: true);
+            // Ekrana özel eylemler; ana pencere bunları şeritte "Analiz" grubunda gösterir.
+            Liste.EkEylemEkle("Analiz Et", "svgimages/business objects/bo_kpi_definition.svg",
+                AnalizEtAsync, "Analiz", secimGerekir: true, ipucu: "Seçili veri setini analiz et (örnek sayısı, görev türü, dil, token)");
+            Liste.EkEylemEkle("Analiz Sonucu", "svgimages/icon builder/actions_zoom.svg",
+                () => SonucuGosterAsync(SeciliKayit?.Id), "Analiz", secimGerekir: true, ipucu: "Seçili veri setinin analiz sonucunu göster");
         }
 
         protected override string Baslik => "Veri Setleri";

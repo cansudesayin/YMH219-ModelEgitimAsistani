@@ -39,7 +39,7 @@ namespace ModelEgitimAsistani.Views
             _yerlesim.Dock = DockStyle.Fill;
             _yerlesim.AutoScroll = false;
             _yerlesim.Root.GroupBordersVisible = false;
-            _yerlesim.Root.Padding = new DevExpress.XtraLayout.Utils.Padding(20, 20, 16, 12);
+            _yerlesim.Root.Padding = Stil.FormKenari;
             Controls.Add(_yerlesim);
 
             // ---- Üst satır: hangi veri seti için, ne zaman

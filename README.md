@@ -21,6 +21,8 @@ parametrelerini gerekçesiyle öneren, model eğitim süreçlerini yöneten bir 
 - Eğitim işi takibi (Bekliyor → Çalışıyor → Bitti), simülasyon ve Colab'a aktarım
 - Raporlar: proje özeti, veri seti analizleri, model önerileri, eğitim işleri; tarih ve proje filtresi,
   alt toplamlar, PDF / Excel'e aktarma ve yazdırma
+- Tüm listeler Excel'e / PDF'e aktarılabilir
+- Sade masaüstü arayüzü: üstte ekrana özel eylem şeridi, altta yapay zekâ durumu, daraltılabilir sol menü
 
 ## Kullanılan teknolojiler
 
@@ -98,9 +100,21 @@ Girişten sonra ilk açılan ekran. Kullanıcı yalnızca kendi projelerine ait 
 - Eğitim sürerken kartlar ve grafikler kendiliğinden güncellenir.
 - Pencere boyutuna uyar: dar pencerede kartlar 2x2, grafikler alt alta dizilir; sığmayan kısım için sayfa dikey kayar.
 
+## Arayüz düzeni
+
+- **Üst çubuk:** solda Geri / İleri okları, sağda kullanıcının baş harfli avatarı, adı ve rolü. Avatara tıklayınca
+  **Şifremi Değiştir** ve **Çıkış Yap**.
+- **Eylem şeridi:** yalnızca açık ekranın işlemleri (ör. Yeni, Düzenle, Sil, Yenile, Analiz Et, Excel'e / PDF'e Aktar).
+  Seçim gerektiren işlemler satır seçilince açılır; işlemi olmayan ekranda (Ana Sayfa) şerit görünmez.
+- **Üst çubuğun ortası:** açık ekranın adı (görev çubuğunda "Projeler – Model Eğitim Asistanı").
+- **Sol menü:** koyu lacivert; tepede logo ve uygulama adı, seçili ekran mavi zeminle vurgulanır. Logoya tıklayınca menü
+  daralır (yalnızca simgeler; üzerine gelince ekranın adı ipucunda), yeniden tıklayınca aynı genişlikte açılır.
+- **Durum çubuğu:** yapay zekâ modelinin durumu (● yeşil Hazır / turuncu Model yükleniyor / kırmızı Ulaşılamadı; ayrıntısı fareyle üzerine gelince)
+  ve **Yeniden Dene**; sağda veritabanı dosyası (tam yolu ipucunda) ve uygulama sürümü.
+
 ### Gezinme (Geri / İleri)
 
-Tarayıcıdaki gibi önceki ekrana dönülebilir: şeritteki **Geri / İleri** düğmeleri, **Alt+Sol / Alt+Sağ ok**,
+Tarayıcıdaki gibi önceki ekrana dönülebilir: üst çubuktaki **Geri / İleri** okları, **Alt+Sol / Alt+Sağ ok**,
 farenin yan (geri/ileri) tuşları ve dokunmatik yüzeyde **iki parmakla yatay kaydırma** (sağa → geri, sola → ileri).
 
 ## Örnek veri setleri

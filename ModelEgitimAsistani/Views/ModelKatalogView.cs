@@ -12,12 +12,12 @@ namespace ModelEgitimAsistani.Views
     /// Değişiklik yalnızca yöneticiye açıktır; diğer kullanıcılar listeyi salt okunur görür.
     /// </summary>
     public class ModelKatalogView(ModelKatalogServisi servis, IRepository<QwenModel> repository, OturumBilgisi oturum)
-        : CrudView<QwenModel>(repository)
+        : CrudView<QwenModel>(repository, oturum)
     {
         protected override string Baslik => "Model Kataloğu";
 
         // Katalogu herkes görür, ama ekleme/düzenleme/silme yalnızca yöneticiye açıktır.
-        protected override bool DegisiklikYapilabilir => oturum.YoneticiMi;
+        protected override bool DegisiklikYapilabilir => Oturum.YoneticiMi;
 
         protected override string BosListeMesaji =>
             "Katalogda model yok. Eklemek için \"Yeni\" düğmesine tıklayın.";

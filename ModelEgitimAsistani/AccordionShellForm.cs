@@ -31,14 +31,8 @@ namespace ModelEgitimAsistani
         {
             Services = serviceProvider;
 
-            // Başlık çubuğunda oturum açan kullanıcı görünsün.
-            var kullanici = serviceProvider.GetRequiredService<OturumBilgisi>().AktifKullanici;
-            if (kullanici is not null)
-                Text = $"{Text} — {kullanici.AdSoyad}";
-
             MenuyuOlustur();
-            OturumGrubunuHazirla();
-            YapayZekaGrubunuHazirla();
+            KabuguHazirla();        // üst çubuk, eylem şeridi, durum çubuğu, sol menü başlığı (AccordionShellForm.Kabuk.cs)
             GezinmeyiHazirla();
             FormClosing += KapanirkenEgitimleriDurdur;
         }
@@ -83,41 +77,52 @@ namespace ModelEgitimAsistani
 
         public IServiceProvider Services { get; private set; } = null!;
 
+        /// <summary>Kullanıcının görebileceği menü öğeleri (yönetici olmayana yöneticilere ayrılmış öğeler gösterilmez).</summary>
+        IReadOnlyList<MenuOgesi> _gorunenOgeler = [];
+
         /// <summary>
         /// Her menü öğesi için bir Accordion elemanı ve ona bağlı bir NavigationPage oluşturur.
         /// İkisinin Tag alanına aynı <see cref="MenuOgesi"/> nesnesi konur; seçimde eşleştirme bununla yapılır.
         /// </summary>
         void MenuyuOlustur()
         {
-            // Yönetici olmayan kullanıcıya yalnızca yöneticilere ayrılmış öğeler gösterilmez.
             var yoneticiMi = Services.GetRequiredService<OturumBilgisi>().YoneticiMi;
-            var gorunenOgeler = MenuTanimlari.Tumu.Where(m => !m.YalnizcaYonetici || yoneticiMi);
+            _gorunenOgeler = MenuTanimlari.Tumu.Where(m => !m.YalnizcaYonetici || yoneticiMi).ToList();
 
+            foreach (var oge in _gorunenOgeler)
+                viewNavigationFrame.Pages.Add(new NavigationPage { Caption = oge.Baslik, Tag = oge });
+
+            MenuElemanlariniKur(duz: false);
+            MenudeSec(_gorunenOgeler[0]);
+        }
+
+        /// <summary>
+        /// Menü elemanlarını kurar. Normalde öğeler başlıklı gruplar içindedir; menü DARALTILMIŞKEN (<paramref name="duz"/>)
+        /// gruplar kaldırılır ve öğeler tek bir simge listesi olur (daraltılmış Accordion grubu simge değil dikey yazı gösterir).
+        /// </summary>
+        void MenuElemanlariniKur(bool duz)
+        {
             navigationAccordion.BeginUpdate();
             try
             {
-                foreach (var grup in gorunenOgeler.GroupBy(m => m.Grup))
+                navigationAccordion.Elements.Clear();
+                foreach (var grup in _gorunenOgeler.GroupBy(m => m.Grup))
                 {
-                    var grupElemani = new AccordionControlElement(ElementStyle.Group)
+                    var hedef = navigationAccordion.Elements;
+                    if (!duz)
                     {
-                        Text = grup.Key,
-                        Expanded = true,
-                    };
-                    navigationAccordion.Elements.Add(grupElemani);
-
+                        // Grup başlığı: küçük, gri, BÜYÜK HARF etiket (çizimi AccordionShellForm.Menu.cs'te).
+                        var grupElemani = new AccordionControlElement(ElementStyle.Group)
+                            { Text = grup.Key.ToUpper(new System.Globalization.CultureInfo("tr-TR")), Expanded = true };
+                        navigationAccordion.Elements.Add(grupElemani);
+                        hedef = grupElemani.Elements;
+                    }
                     foreach (var oge in grup)
                     {
-                        var eleman = new AccordionControlElement(ElementStyle.Item)
-                        {
-                            Text = oge.Baslik,
-                            Tag = oge,
-                        };
+                        var eleman = new AccordionControlElement(ElementStyle.Item) { Text = oge.Baslik, Tag = oge, Hint = oge.Baslik };
                         eleman.ImageOptions.SvgImage = Simgeler.Al(oge.IkonYolu);
                         eleman.ImageOptions.SvgImageSize = new Size(20, 20);
-                        grupElemani.Elements.Add(eleman);
-
-                        var sayfa = new NavigationPage { Caption = oge.Baslik, Tag = oge };
-                        viewNavigationFrame.Pages.Add(sayfa);
+                        hedef.Add(eleman);
                     }
                 }
             }
@@ -125,8 +130,13 @@ namespace ModelEgitimAsistani
             {
                 navigationAccordion.EndUpdate();
             }
+        }
 
-            navigationAccordion.SelectElement(navigationAccordion.Elements[0].Elements[0]);
+        /// <summary>Menüde verilen öğeyi seçer (seçim değişince ekran da açılır).</summary>
+        void MenudeSec(MenuOgesi oge)
+        {
+            var eleman = navigationAccordion.GetElements().FirstOrDefault(e => Equals(e.Tag, oge));
+            if (eleman is not null) navigationAccordion.SelectElement(eleman);
         }
 
         void OnSelectedAccordionElementChanged(object sender, SelectedElementChangedEventArgs e)
@@ -135,6 +145,8 @@ namespace ModelEgitimAsistani
                 return;
             GecmiseEkle(oge);
             viewNavigationFrame.SelectedPage = (NavigationPage)viewNavigationFrame.Pages.First(p => Equals(p.Tag, oge));
+            BasligiGuncelle(oge);
+            EkranEylemleriniGoster(SeciliEkran);   // şerit, açılan ekranın eylemleriyle yeniden kurulur
         }
 
         /// <summary>
@@ -143,7 +155,7 @@ namespace ModelEgitimAsistani
         /// </summary>
         public bool EkranaGit(Type gorunumTipi)
         {
-            var eleman = navigationAccordion.Elements.SelectMany(g => g.Elements)
+            var eleman = navigationAccordion.GetElements()
                 .FirstOrDefault(x => x.Tag is MenuOgesi m && m.GorunumTipi == gorunumTipi);
             if (eleman is null) return false;   // menüde yok (ör. yetki)
             navigationAccordion.SelectElement(eleman);
@@ -162,71 +174,6 @@ namespace ModelEgitimAsistani
                 ? new YapimAsamasindaView(oge.Baslik)
                 : (Control)Services.GetRequiredService(oge.GorunumTipi);
         }
-
-        /// <summary>Şerit (ribbon) üzerindeki oturum bilgisi ve "Çıkış Yap" düğmesini hazırlar.</summary>
-        void OturumGrubunuHazirla()
-        {
-            var kullanici = Services.GetRequiredService<OturumBilgisi>().AktifKullanici;
-            bsiKullanici.Caption = kullanici is null ? "Oturum yok" : $"{kullanici.AdSoyad} ({kullanici.Rol.GorunenAd()})";
-            bsiKullanici.ImageOptions.SvgImage = Simgeler.Al("svgimages/business objects/bo_user.svg");
-            bbiCikis.ImageOptions.SvgImage = Simgeler.Al("svgimages/outlook inspired/close.svg");
-            bbiSifreDegistir.ImageOptions.SvgImage = Simgeler.Al("svgimages/business objects/bo_security_permission.svg");
-        }
-
-        // ------------------------------------------------------------ Yapay zekâ durumu
-
-        readonly BarStaticItem _yzDurum = new() { AllowHtmlText = DefaultBoolean.True };
-        readonly BarButtonItem _yzYeniden = new() { Caption = "Yeniden Dene" };
-        OllamaIsitici? _isitici;
-
-        /// <summary>
-        /// Şeride "Yapay Zekâ" grubu ekler: modelin arka planda ısınma durumu (Hazır / Yükleniyor / Ulaşılamadı) canlı görünür.
-        /// "Yeniden Dene" Ollama'yı tekrar kontrol eder (ör. WSL'de ollama serve sonradan başlatıldıysa).
-        /// </summary>
-        void YapayZekaGrubunuHazirla()
-        {
-            _isitici = Services.GetRequiredService<OllamaIsitici>();
-            _yzYeniden.ImageOptions.SvgImage = Simgeler.Al("svgimages/icon builder/actions_refresh.svg");
-            _yzYeniden.ItemClick += (_, _) => _ = _isitici.IsitAsync();
-            ribbonControl1.Items.AddRange(new BarItem[] { _yzDurum, _yzYeniden });
-
-            var grup = new RibbonPageGroup("Yapay Zekâ") { AllowTextClipping = false };
-            grup.ItemLinks.Add(_yzDurum);
-            grup.ItemLinks.Add(_yzYeniden);
-            ribbonPageGenel.Groups.Add(grup);
-
-            // Isıtıcı arka plan iş parçacığından haber verir; şerit yalnızca arayüz iş parçacığında güncellenir.
-            _isitici.DurumDegisti += IsiticiDurumuDegisti;
-            FormClosed += (_, _) => _isitici.DurumDegisti -= IsiticiDurumuDegisti;
-            YapayZekaDurumunuGoster();
-        }
-
-        void IsiticiDurumuDegisti(object? sender, EventArgs e)
-        {
-            if (IsHandleCreated && !IsDisposed)
-                BeginInvoke(YapayZekaDurumunuGoster);
-        }
-
-        void YapayZekaDurumunuGoster()
-        {
-            if (_isitici is null) return;
-            var (renk, kisa) = _isitici.Durum switch
-            {
-                IsinmaDurumu.Hazir => (TemaRenkleri.Yesil, $"Hazır ({_isitici.Model})"),
-                IsinmaDurumu.Yukleniyor => (TemaRenkleri.Turuncu, "Model yükleniyor…"),
-                IsinmaDurumu.Kontrol => (TemaRenkleri.Turuncu, "Kontrol ediliyor…"),
-                IsinmaDurumu.Baslamadi => (TemaRenkleri.Gri, "Bekleniyor"),
-                IsinmaDurumu.ModelYok => (TemaRenkleri.Gri, "Model indirilmemiş"),
-                IsinmaDurumu.Erisilemedi => (TemaRenkleri.Gri, "Ollama'ya ulaşılamadı"),
-                _ => (TemaRenkleri.Gri, "Hazırlanamadı"),
-            };
-            _yzDurum.Caption = $"<color={renk.R},{renk.G},{renk.B}>●</color> Yapay zekâ: {kisa}";
-            _yzDurum.Hint = _isitici.Aciklama;   // ayrıntı fareyle üzerine gelince
-            _yzYeniden.Enabled = _isitici.Durum is not (IsinmaDurumu.Kontrol or IsinmaDurumu.Yukleniyor);
-        }
-
-        /// <summary>Şerit düğmesi: oturum açan kullanıcının kendi şifresini değiştirmesi.</summary>
-        void OnSifreDegistirClick(object? sender, DevExpress.XtraBars.ItemClickEventArgs e) => SifreDegistirPenceresiAc();
 
         void SifreDegistirPenceresiAc()
         {
@@ -253,12 +200,12 @@ namespace ModelEgitimAsistani
                 $"Varsayılan şifreyi ({VeritabaniBaslatici.VarsayilanYoneticiSifresi}) kullanıyorsunuz. " +
                 "Güvenliğiniz için şifrenizi değiştirmeniz önerilir.\n\nŞimdi değiştirmek ister misiniz?",
                 "Güvenlik Uyarısı", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-            if (cevap == DialogResult.Yes)
+            if (cevap == DialogResult.Yes && !IsDisposed)
                 SifreDegistirPenceresiAc();
         }
 
         /// <summary>Oturumu kapatır ve pencereyi kapatır; Program.cs bunu görüp giriş ekranını yeniden açar.</summary>
-        async void OnCikisYapClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e)
+        async void CikisYap()
         {
             var cevap = XtraMessageBox.Show(this, "Oturumu kapatmak istiyor musunuz?", "Çıkış",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);

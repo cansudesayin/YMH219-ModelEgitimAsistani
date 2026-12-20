@@ -23,7 +23,7 @@ namespace ModelEgitimAsistani.Views
     /// Bu ekran kayıt değiştirmez: <see cref="ListeKontrolu"/> yeniden kullanılır (bileşim), Yeni/Düzenle/Sil gizlenir.
     /// </para>
     /// </summary>
-    public class RaporlarView : XtraUserControl
+    public class RaporlarView : XtraUserControl, IEkranEylemleri
     {
         readonly RaporServisi servis;
         readonly OturumBilgisi oturum;
@@ -37,7 +37,6 @@ namespace ModelEgitimAsistani.Views
         readonly SimpleButton _temizleDugmesi = new();
         readonly LabelControl _bilgiEtiketi = new() { AllowHtmlString = true, AutoSizeMode = LabelAutoSizeMode.Vertical };
         readonly PanelControl _bilgiPaneli = new() { BorderStyle = BorderStyles.NoBorder };
-        readonly SimpleButton _pdfDugmesi, _excelDugmesi, _yazdirDugmesi;
         readonly ZorunluAlanKontrolu _uyarilar;
 
         /// <summary>Raporların ham verisi: bir kez yüklenir, filtre değişince yeniden yüklenmez (Yenile ile tazelenir).</summary>
@@ -57,22 +56,27 @@ namespace ModelEgitimAsistani.Views
             Liste.Baslik = "Raporlar";
             Liste.CrudDugmeleriniGizle();
             Liste.YenileIstendi += async (_, _) => await KaynagiYukleAsync();
-            _pdfDugmesi = Liste.EkDugmeEkle("PDF'e Aktar", "svgimages/export/exporttopdf.svg", async (_, _) => await DisaAktarAsync(Bicim.Pdf), 130);
-            _excelDugmesi = Liste.EkDugmeEkle("Excel'e Aktar", "svgimages/export/exporttoxlsx.svg", async (_, _) => await DisaAktarAsync(Bicim.Excel), 140);
-            _yazdirDugmesi = Liste.EkDugmeEkle("Yazdır", "svgimages/print/print.svg", (_, _) => Yazdir(), 110);
+            // Şeritte "Dışa Aktar" grubu; yalnızca tabloda satır varken etkin (arama satırları süzünce de güncellenir).
+            Liste.EkEylemEkle("PDF'e Aktar", "svgimages/export/exporttopdf.svg", () => DisaAktar(TabloAktarici.Bicim.Pdf),
+                "Dışa Aktar", satirGerekir: true, ipucu: "Raporu PDF olarak kaydet (yatay A4)");
+            Liste.EkEylemEkle("Excel'e Aktar", "svgimages/export/exporttoxlsx.svg", () => DisaAktar(TabloAktarici.Bicim.Excel),
+                "Dışa Aktar", satirGerekir: true, ipucu: "Raporu Excel dosyası (.xlsx) olarak kaydet");
+            Liste.EkEylemEkle("Yazdır", "svgimages/print/print.svg", Yazdir,
+                "Dışa Aktar", satirGerekir: true, ipucu: "Raporu yazıcıya gönder");
 
             Liste.Gorunum.OptionsView.ShowFooter = true;   // alt toplam satırı
             // Sütun filtre düğmesi yok (arama kutusu ve rapor filtresi var): başlıkta yer kaplamasın, başlık kesilmesin.
             Liste.Gorunum.OptionsCustomization.AllowFilter = false;
-            // Aktarma düğmeleri yalnızca tabloda satır varken açık (arama metni satırları süzünce de güncellenir).
-            Liste.Gorunum.RowCountChanged += (_, _) => AktarmaDugmeleriniGuncelle();
             Liste.Gorunum.CustomSummaryCalculate += BosOlmayanlarinOrtalamasi;
             Liste.Gorunum.OptionsFind.FindNullPrompt = "Rapor satırlarında ara...";
             Controls.Add(Liste);
 
             Liste.UstBolumEkle(FiltreCubuguKur());
-            Liste.UstBolumEkle(BilgiPaneliKur(), dugmelerinAltina: true);
+            Liste.UstBolumEkle(BilgiPaneliKur(), tablonunUstune: true);
         }
+
+        /// <summary><see cref="IEkranEylemleri"/>: şeritte Yenile ve Dışa Aktar grubu (Yeni/Düzenle/Sil gizli).</summary>
+        public IReadOnlyList<EkranEylemi> Eylemler => Liste.Eylemler;
 
         int Ol(int piksel) => LogicalToDeviceUnits(piksel);
 
@@ -397,75 +401,31 @@ namespace ModelEgitimAsistani.Views
 
         // ------------------------------------------------------------ Dışa aktarma
 
-        enum Bicim { Pdf, Excel }
-
         string Olusturan => oturum.AktifKullanici?.AdSoyad ?? "-";
 
-        string? AramaMetni => Liste.Gorunum.FindFilterText;
+        /// <summary>Belgenin başı: rapor adı; filtre, arama, oluşturan, tarih; özetler.</summary>
+        BelgeBilgisi Belge(RaporSonucu s)
+        {
+            var arama = Liste.Gorunum.FindFilterText;
+            return new BelgeBilgisi(
+                $"{s.Rapor.Ad} Raporu",
+                s.Filtre.Aciklama + (string.IsNullOrWhiteSpace(arama) ? "" : $" · Arama: \"{arama}\"") +
+                    $" · Oluşturan: {Olusturan} · {s.Zaman:dd.MM.yyyy HH:mm}",
+                string.Join("   ·   ", s.Ozetler.Select(o => $"{o.Baslik}: {o.Deger}")),
+                s.Rapor.DosyaAdi);
+        }
 
-        /// <summary>Raporu dosyaya yazar. Dosya Windows'un standart kaydetme penceresinde seçilir.</summary>
-        async Task DisaAktarAsync(Bicim bicim)
+        /// <summary>Raporu dosyaya yazar (kaydet penceresi, hata mesajları ve "açılsın mı?" ortak <see cref="TabloAktarici"/>'da).</summary>
+        void DisaAktar(TabloAktarici.Bicim bicim)
         {
             if (!AktarilabilirMi()) return;
-            var s = _sonuc!;
-
-            using var dialog = new SaveFileDialog
-            {
-                Title = bicim == Bicim.Pdf ? "Raporu PDF olarak kaydet" : "Raporu Excel dosyası olarak kaydet",
-                Filter = bicim == Bicim.Pdf ? "PDF dosyası (*.pdf)|*.pdf" : "Excel çalışma kitabı (*.xlsx)|*.xlsx",
-                FileName = $"{s.Rapor.DosyaAdi}-{s.Zaman:yyyyMMdd-HHmm}",
-                OverwritePrompt = true,
-                AddExtension = true,
-            };
-            if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
-            var yol = dialog.FileName;
-
-            Mesgul(true);
-            try
-            {
-                // Tablo arayüz iş parçacığına bağlıdır; dışa aktarma burada (arayüz iş parçacığında) çalışır, imleç bekleme gösterir.
-                await Task.Yield();   // düğmelerin kilitlenmesi ekrana yansısın
-                UseWaitCursor = true;
-                if (bicim == Bicim.Pdf) RaporYazdirici.PdfKaydet(Liste.Tablo, s, Olusturan, AramaMetni, yol);
-                else RaporYazdirici.ExcelKaydet(Liste.Tablo, s, Olusturan, AramaMetni, yol, ExcelMetni);
-            }
-            catch (IOException ex)
-            {
-                Hata("Rapor kaydedilemedi", $"Dosya yazılamadı. Dosya başka bir programda (ör. Excel / PDF okuyucu) açık olabilir.\n\n{ex.Message}");
-                return;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                Hata("Rapor kaydedilemedi", "Bu klasöre yazma izniniz yok. Başka bir klasör seçin.");
-                return;
-            }
-            catch (Exception ex)
-            {
-                Hata("Rapor kaydedilemedi", $"Beklenmeyen bir hata oluştu: {ex.Message}");
-                return;
-            }
-            finally
-            {
-                UseWaitCursor = false;
-                Mesgul(false);
-            }
-
-            var ac = XtraMessageBox.Show(FindForm(), $"Rapor kaydedildi:\n{yol}\n\nDosya şimdi açılsın mı?", "Rapor kaydedildi",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-            if (ac == DialogResult.Yes) DosyayiAc(yol);
+            TabloAktarici.KaydetVeBildir(FindForm(), Liste.Tablo, Belge(_sonuc!), bicim, Olusturan, ExcelMetni);
         }
 
         void Yazdir()
         {
             if (!AktarilabilirMi()) return;
-            try
-            {
-                RaporYazdirici.Yazdir(Liste.Tablo, _sonuc!, Olusturan, AramaMetni);
-            }
-            catch (Exception ex)
-            {
-                Hata("Yazdırılamadı", $"Rapor yazıcıya gönderilemedi: {ex.Message}");
-            }
+            TabloAktarici.YazdirVeBildir(FindForm(), Liste.Tablo, Belge(_sonuc!));
         }
 
         /// <summary>Boş ya da yüklenemeyen rapor dışa aktarılmaz (anlamsız boş belge yerine uyarı).</summary>
@@ -484,34 +444,12 @@ namespace ModelEgitimAsistani.Views
             return true;
         }
 
-        void DosyayiAc(string yol)
-        {
-            try
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(yol) { UseShellExecute = true });
-            }
-            catch (Exception ex)
-            {
-                Hata("Dosya açılamadı", $"Bu dosyayı açacak bir program bulunamadı olabilir.\n\n{ex.Message}");
-            }
-        }
-
         // ------------------------------------------------------------ Yardımcılar
 
         void Mesgul(bool mesgul)
         {
             Liste.Mesgul(mesgul);
             _uygulaDugmesi.Enabled = _temizleDugmesi.Enabled = _raporKutusu.Enabled = !mesgul;
-            _mesgul = mesgul;
-            AktarmaDugmeleriniGuncelle();
-        }
-
-        bool _mesgul;
-
-        void AktarmaDugmeleriniGuncelle()
-        {
-            var aktarilabilir = !_mesgul && _sonuc is not null && Liste.Gorunum.RowCount > 0;
-            _pdfDugmesi.Enabled = _excelDugmesi.Enabled = _yazdirDugmesi.Enabled = aktarilabilir;
         }
 
         void Uyari(string mesaj) =>
