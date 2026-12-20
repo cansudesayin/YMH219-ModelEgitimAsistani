@@ -1000,3 +1000,30 @@ avatar menüsü, durum çubuğu (Ollama kapalı → "Bekleniyor"/"Ulaşılamadı
   içerik sığdığı hâlde açık kalan yatay çubuk gizleniyor. Test: pencere 100'den fazla boyuta getirildi (menü açık/daraltılmış), hiçbirinde çubuk yok.
 - Raporlar'daki alt toplam hücreleri çerçeveli kutular gibiydi → `AltToplamGorunumu` (Stil.cs) satırı düz çiziyor: üstte ince çizgi,
   kalın yazı, hücre hizası korunuyor (olay güdümlü özel çizim: `CustomDrawFooter`, `CustomDrawFooterCell`).
+
+## Adım 9b: Uygulama simgesi ve iki parçalı giriş ekranı
+
+### Eklenen / değişen sınıflar
+| Sınıf / dosya | Görev |
+|---|---|
+| `Resources/Images/uygulama.ico` | Logodan üretilen çok boyutlu simge (16, 20, 24, 32, 40, 48, 64, 128, 256 px; PNG katmanlı). Exe simgesi (`ApplicationIcon`) ve pencere simgesi. |
+| `Logo.Simge` | Gömülü .ico'yu bir kez yükler (`Lazy<Icon>`); ana pencere, giriş ve eğitim ekranı kullanır. |
+| `GirisVitrini` (Views/Ortak) | Giriş ekranının sol paneli: eğimli mavi zemin, beyaz logo, ad, slogan, 3 özellik, ders adı; logodaki yükselen eğrinin soluk kopyası süs olarak. |
+| `GirisForm` | İki parçalı yerleşim; sağda "Hoş geldiniz" formu dikeyde ortalı, Giriş Yap birincil düğme. Doğrulama ve hata mesajları aynen. |
+| `FormBoyutlandirma.Uygula` | İsteğe bağlı `ekGenislik` / `enAzYukseklik`: yanında başka bölme olan formlar da içeriğe göre boyutlanır. |
+
+### OOP kavramları
+- **Kalıtım + override:** `GirisVitrini : Control`, `OnPaint` ezilir; görünüm tamamen sınıfın içinde (kapsülleme).
+- **Tek kaynak (Single Source of Truth):** logo, .ico ve vitrin aynı SVG'den; simge tek yerden (`Logo.Simge`).
+- **Tembel yükleme (Lazy):** simge ve logolar ilk kullanıldıklarında bir kez yüklenir.
+- **İsteğe bağlı parametre ile geriye uyumlu genişletme:** `FormBoyutlandirma.Uygula`'nın eski çağrıları değişmeden çalışır.
+
+### Zorluklar
+- Süs eğrisi özellik metninin üstünden geçiyordu → özellikler ile ders adı arasında ayrı bir bant ayrıldı.
+- Form yüksekliği sol panele, sağdaki form ise ortaya göre ayarlanmalıydı → sol panel gereken yüksekliği kendisi ölçer,
+  sağda üst/alt esnek boşluk öğeleri formu ortalar.
+- "Devam etmek için giriş yapın." temanın soluk rengiyle okunmuyordu → `TemaRenkleri.Gri`.
+
+### Denenenler (%125)
+İlk görünüm, boş alanlarla giriş (uyarı simgeleri + Türkçe mesaj), yanlış şifre ("Kullanıcı adı veya şifre hatalı."), doğru şifre
+(oturum açıldı), pencere/görev çubuğu simgesi, .ico'nun 16/32/256 px görünümü.

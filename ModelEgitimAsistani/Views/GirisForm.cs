@@ -10,7 +10,8 @@ using ModelEgitimAsistani.Views.Ortak;
 namespace ModelEgitimAsistani.Views
 {
     /// <summary>
-    /// Uygulama açılışında gösterilen giriş penceresi.
+    /// Uygulama açılışında gösterilen giriş penceresi. İKİ PARÇALIDIR: solda vurgu renginde tanıtım paneli
+    /// (<see cref="GirisVitrini"/>: logo, ad, slogan), sağda giriş formu.
     ///
     /// Tasarım kuralları: alanlar LayoutControl ile hizalı, zorunlu alanlarda uyarı simgesi
     /// (<see cref="ZorunluAlanKontrolu"/>), hata mesajları Türkçe ve formun altında gösterilir.
@@ -19,12 +20,14 @@ namespace ModelEgitimAsistani.Views
     /// </summary>
     public class GirisForm : XtraForm
     {
-        const int MantiksalGenislik = 460;   // %100 ölçekte piksel; geçerli DPI'a göre büyütülür
+        const int MantiksalGenislik = 400;   // sağdaki formun genişliği (%100 ölçekte piksel; geçerli DPI'a göre büyütülür)
+        const int SolPanelGenisligi = 300;   // soldaki tanıtım panelinin genişliği (mantıksal piksel)
 
         readonly IKimlikDogrulamaServisi _servis;
         readonly OturumBilgisi _oturum;
 
         readonly LayoutControl _yerlesim = new();
+        readonly GirisVitrini _vitrin = new() { Dock = DockStyle.Left };
         readonly TextEdit _kullaniciAdiKutusu = new();
         readonly TextEdit _sifreKutusu = new();
         readonly CheckEdit _sifreGoster = new();
@@ -44,8 +47,11 @@ namespace ModelEgitimAsistani.Views
 
         void FormuKur()
         {
-            Text = "Giriş";
-            ClientSize = new Size(LogicalToDeviceUnits(MantiksalGenislik), LogicalToDeviceUnits(360));  // OnLoad'da içeriğe göre düzeltilir
+            Text = $"Giriş – {Logo.UygulamaAdi}";
+            Icon = Logo.Simge;             // görev çubuğunda ve başlıkta uygulama simgesi
+            ShowIcon = true;
+            ShowInTaskbar = true;          // ana pencereden önce açılır: görev çubuğunda görünmeli
+            ClientSize = new Size(LogicalToDeviceUnits(MantiksalGenislik + SolPanelGenisligi), LogicalToDeviceUnits(420));  // OnLoad'da içeriğe göre düzeltilir
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -58,19 +64,25 @@ namespace ModelEgitimAsistani.Views
         {
             _yerlesim.Dock = DockStyle.Fill;
             _yerlesim.AutoScroll = false;   // kaydırma çubuğu hiç çıkmasın; pencere zaten içeriğe göre boyutlanıyor
+            // Sıra önemli: Dock'ta SON eklenen ÖNCE yerleşir; sol panel önce kenara yapışır, form kalan yeri doldurur.
             Controls.Add(_yerlesim);
+            _vitrin.Width = LogicalToDeviceUnits(SolPanelGenisligi);
+            Controls.Add(_vitrin);
             _yerlesim.Root.GroupBordersVisible = false;
-            _yerlesim.Root.Padding = new DevExpress.XtraLayout.Utils.Padding(28);
+            _yerlesim.Root.Padding = new DevExpress.XtraLayout.Utils.Padding(36, 36, 28, 28);
+
+            // Üstte ve altta boşluk öğesi: sol panel formdan uzunsa form dikeyde ORTADA durur (boşluk ikisine eşit bölünür).
+            BoslukEkle();
 
             // --- Başlık ve alt başlık ---
-            var baslik = new LabelControl { AutoSizeMode = LabelAutoSizeMode.None, Text = "Model Eğitim Asistanı" };
+            var baslik = new LabelControl { AutoSizeMode = LabelAutoSizeMode.None, Text = "Hoş geldiniz" };
             baslik.Appearance.Font = new Font(baslik.Appearance.Font.FontFamily, 16f, FontStyle.Bold);
             var baslikOgesi = _yerlesim.AddItem(string.Empty, baslik);
             baslikOgesi.TextVisible = false;
             SabitYukseklik(baslikOgesi, 40);
 
             var altBaslik = new LabelControl { AutoSizeMode = LabelAutoSizeMode.None, Text = "Devam etmek için giriş yapın." };
-            altBaslik.Appearance.ForeColor = DXSkinColors.ForeColors.DisabledText;
+            altBaslik.Appearance.ForeColor = TemaRenkleri.Gri;   // soluk "devre dışı" rengi okunmuyordu
             var altBaslikOgesi = _yerlesim.AddItem(string.Empty, altBaslik);
             altBaslikOgesi.TextVisible = false;
             SabitYukseklik(altBaslikOgesi, 28);
@@ -105,6 +117,7 @@ namespace ModelEgitimAsistani.Views
             _girisDugmesi.ImageOptions.SvgImage = Simgeler.Al("svgimages/business objects/bo_user.svg");
             _girisDugmesi.ImageOptions.SvgImageSize = new Size(18, 18);
             _girisDugmesi.Click += GirisDugmesi_Click;
+            Stil.BirincilDugme(_girisDugmesi);   // asıl eylem vurgu renginde
 
             _cikisDugmesi.Text = "Çıkış";
             _cikisDugmesi.DialogResult = DialogResult.Cancel;
@@ -115,6 +128,15 @@ namespace ModelEgitimAsistani.Views
             var cikisOgesi = new LayoutControlItem { Control = _cikisDugmesi, TextVisible = false };
             _yerlesim.Root.AddItem(cikisOgesi, girisOgesi, DevExpress.XtraLayout.Utils.InsertType.Right);
             SabitYukseklik(cikisOgesi, 36);
+
+            BoslukEkle();
+        }
+
+        /// <summary>Esnek boşluk öğesi (en az yüksekliği yok; artan yükseklik boşluk öğeleri arasında paylaşılır).</summary>
+        void BoslukEkle()
+        {
+            var bosluk = new EmptySpaceItem { SizeConstraintsType = SizeConstraintsType.Custom, MinSize = new Size(1, 1), MaxSize = new Size(0, 0) };
+            _yerlesim.Root.AddItem(bosluk);
         }
 
         void AlanEkle(string baslik, Control kontrol)
@@ -136,14 +158,19 @@ namespace ModelEgitimAsistani.Views
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
-            FormBoyutlandirma.Uygula(this, _yerlesim, MantiksalGenislik);
+            Boyutlandir();
         }
+
+        /// <summary>Form = sol panel + sağdaki yerleşim; yükseklik ikisinden hangisi daha çok yer istiyorsa ona göre.</summary>
+        bool Boyutlandir() =>
+            FormBoyutlandirma.Uygula(this, _yerlesim, MantiksalGenislik, _vitrin.Width, _vitrin.EnAzYukseklik(_vitrin.Width));
 
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            if (IsDisposed) return;   // Shown olayında kapatıldıysa (ör. otomatik testte) ölçülecek bir şey yok
             // Yerleşim ilk çizimden sonra kesinleşir; gerekirse bir kez daha düzelt ve ortala.
-            if (FormBoyutlandirma.Uygula(this, _yerlesim, MantiksalGenislik))
+            if (Boyutlandir())
                 CenterToScreen();
             _kullaniciAdiKutusu.Focus();
         }

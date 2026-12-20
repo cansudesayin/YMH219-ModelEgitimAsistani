@@ -4,6 +4,8 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <Version>0.9.0</Version>
+    <!-- Exe dosyasının simgesi (Gezgin, görev çubuğu sabitleme); logodan üretildi: 16-256 piksel -->
+    <ApplicationIcon>Resources\Images\uygulama.ico</ApplicationIcon>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <PublishReadyToRun>true</PublishReadyToRun>
@@ -31,5 +33,6 @@
     <!-- Uygulamanın logosu (mavi zemin / beyaz zemin); koddan Logo sınıfıyla okunur. -->
     <EmbeddedResource Include="Resources\Images\logo.svg" LogicalName="Logo.svg" />
     <EmbeddedResource Include="Resources\Images\logo-beyaz.svg" LogicalName="LogoBeyaz.svg" />
+    <EmbeddedResource Include="Resources\Images\uygulama.ico" LogicalName="Uygulama.ico" />
   </ItemGroup>
 </Project>

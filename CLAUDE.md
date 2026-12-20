@@ -179,8 +179,12 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
   tarafından otomatik eklenir. Ekranda kalanlar: arama kutusu, rapor filtreleri, eğitim ekranının Başlat/Durdur'u, formların
   Kaydet/Vazgeç'i. `CrudView` kurucusu `OturumBilgisi` de alır (alt sınıflar `Oturum` özelliğini kullanır).
   `ListeKontrolu.UstBolumEkle(kontrol, tablonunUstune)`.
-- **Logo:** `Views/Ortak/Logo.cs` (`Logo.Svg`, `Logo.Beyaz`, `Logo.Resim(px)`, `UygulamaAdi`); SVG'ler gömülü kaynak
-  (`Resources/Images/logo*.svg`). DevExpress SVG çizicisi `<text>` öğesini çizmez (avatar GDI+ ile çizilir).
+- **Logo:** `Views/Ortak/Logo.cs` (`Logo.Svg`, `Logo.Beyaz`, `Logo.Resim(px)`, `Logo.Simge`, `UygulamaAdi`); SVG'ler ve
+  `uygulama.ico` gömülü kaynak (`Resources/Images/`). `uygulama.ico` logodan üretildi (16-256 px, PNG katmanlı) ve csproj'da
+  `ApplicationIcon`; logo değişirse .ico yeniden üretilmeli. Görev çubuğunda görünen formlar `Icon = Logo.Simge` verir.
+- **Giriş ekranı (9b):** `GirisForm` iki parçalı: solda `GirisVitrini` (kendi çizilir; vurgu renginde eğimli zemin, beyaz logo,
+  ad, slogan, 3 özellik; gereken yüksekliği `EnAzYukseklik(genislik)` ile verir), sağda LayoutControl. Boyut
+  `FormBoyutlandirma.Uygula(form, yerlesim, genislik, ekGenislik, enAzYukseklik)`; form dikeyde EmptySpaceItem'larla ortalanır. DevExpress SVG çizicisi `<text>` öğesini çizmez (avatar GDI+ ile çizilir).
 - **Katmanlar:** ekran → servis (iş kuralları, ör. `KullaniciServisi`) → repository → veritabanı. İş kuralı ihlali `IsKuraliException`.
 
 ## Geliştirme planı (her adım ayrı commit)
@@ -192,8 +196,8 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 6. IModelRecommender (Strategy) + Öneriler ekranı + Ollama bağlantısı (WSL2, `qwen2.5:3b`): 6a kural tabanlı + Öneriler ekranı ✅, 6b LlmRecommender + Ollama ✅
 7. TrainingJob durum makinesi + simülatör + Colab dışa aktarma: 7a Eğitim İşleri ekranı + durum makinesi ✅, 7b simülatör + canlı eğitim ekranı (ilerleme, loss grafiği) ✅, 7c Colab dışa aktarma (JSON/YAML + notebook) ✅
 8. Ana sayfa ve raporlar: 8a Ana Sayfa (özet kartları, grafikler, son işlemler) ✅, 8b Raporlar ✅
-9. Arayüz cilalama: 9a kabuk (üst çubuk, ekran eylemleri şeritte, durum çubuğu, daraltılabilir menü, logo, lacivert menü, gölgeli kartlar) ✅, 9b uygulama simgesi +
-   iki parçalı giriş ekranı, 9c ana sayfa akıcılığı + kart gölgesi + listelerde kesik başlıklar
+9. Arayüz cilalama: 9a kabuk (üst çubuk, ekran eylemleri şeritte, durum çubuğu, daraltılabilir menü, logo, lacivert menü, gölgeli kartlar) ✅, 9b uygulama simgesi + iki parçalı giriş ekranı ✅,
+   9c ana sayfa akıcılığı + kart gölgesi + listelerde kesik başlıklar
 10. Birim testleri (xUnit)
 11. UML, README, son düzenlemeler
 

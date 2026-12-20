@@ -27,7 +27,7 @@ namespace ModelEgitimAsistani
         void KabuguHazirla()
         {
             BasligiGuncelle(navigationAccordion.SelectedElement?.Tag as MenuOgesi);
-            Icon = SimgeOlustur();
+            Icon = Logo.Simge;
             SeridiSadelestir();
             UstCubuguHazirla();
             DurumCubugunuHazirla();
@@ -48,12 +48,6 @@ namespace ModelEgitimAsistani
             Text = oge is null ? Logo.UygulamaAdi : $"{oge.Baslik} – {Logo.UygulamaAdi}";   // görev çubuğu
         }
 
-        /// <summary>Pencere ve görev çubuğu simgesi: logodan üretilir (9b'de .ico dosyası da eklenecek).</summary>
-        static Icon SimgeOlustur()
-        {
-            using var resim = Logo.Resim(64);
-            return Icon.FromHandle(resim.GetHicon());
-        }
 
         // ================================================================ Eylem şeridi
 

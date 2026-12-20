@@ -32,6 +32,19 @@ namespace ModelEgitimAsistani.Views.Ortak
             return SvgImage.FromStream(akis);
         }
 
+        static readonly Lazy<Icon> _simge = new(() =>
+        {
+            using var akis = typeof(Logo).Assembly.GetManifestResourceStream("Uygulama.ico")
+                ?? throw new InvalidOperationException("Uygulama simgesi bulunamadı: Uygulama.ico");
+            return new Icon(akis);
+        });
+
+        /// <summary>
+        /// Uygulama simgesi (pencere başlığı ve görev çubuğu). Çok boyutlu .ico (16-256 px): Windows her yer için
+        /// uygun boyutu kendisi seçer (görev çubuğu, Alt+Tab, %125 ölçek). Aynı dosya exe'nin simgesidir (ApplicationIcon).
+        /// </summary>
+        public static Icon Simge => _simge.Value;
+
         /// <summary>Logoyu istenen piksel boyutunda (kare) resme çizer (ör. pencere simgesi, başlık çubuğu).</summary>
         public static Bitmap Resim(int boyut, bool beyaz = false)
         {

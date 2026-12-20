@@ -70,6 +70,7 @@ namespace ModelEgitimAsistani.Views
             _isler = isler;
 
             Text = $"Eğitim — {is_.Ad}";
+            Icon = Logo.Simge;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             ShowInTaskbar = false;

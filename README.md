@@ -102,6 +102,9 @@ Girişten sonra ilk açılan ekran. Kullanıcı yalnızca kendi projelerine ait 
 
 ## Arayüz düzeni
 
+- **Giriş ekranı:** iki parçalı; solda mavi tanıtım paneli (logo, uygulama adı, kısa slogan, temel özellikler), sağda giriş formu.
+  Uygulamanın kendi simgesi pencerede, görev çubuğunda ve exe dosyasında görünür.
+
 - **Üst çubuk:** solda Geri / İleri okları, sağda kullanıcının baş harfli avatarı, adı ve rolü. Avatara tıklayınca
   **Şifremi Değiştir** ve **Çıkış Yap**.
 - **Eylem şeridi:** yalnızca açık ekranın işlemleri (ör. Yeni, Düzenle, Sil, Yenile, Analiz Et, Excel'e / PDF'e Aktar).
