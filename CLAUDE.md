@@ -92,7 +92,10 @@ Otomasyon: ilişkili tablolar ve CRUD — **ekle, listele, güncelle, sil, rapor
 - **Ortak görünüm `Stil` sınıfında** (`Views/Ortak/Stil.cs`): gölgeli yuvarlak kart (`Stil.KartCiz`, gölge payı kontrolün İÇİNDE:
   `Stil.GolgePayi`), `KartPaneli` (başlıklı kart kabı; Ana Sayfa panelleri ve listelerin tablosu), `BirincilDugme` (Kaydet, Başlat:
   vurgu zemin + beyaz simge), `TabloGorunumu` (gri başlık satırı, KALIN DEĞİL: kalın başlık sütunları kesiyordu), `FormKenari`,
-  `BeyazaBoya` (renkli SVG'yi beyaz yapar). Yeni ekran/form bunları kullanır; ölçüyü tek tek yazma.
+  `BeyazaBoya` (renkli SVG'yi beyaz yapar), `AltToplamGorunumu.Uygula` (alt toplam = düz satır: üstte ince çizgi, kalın yazı;
+  temanın kutulu hücreleri giriş kutusuna benziyordu). Yeni ekran/form bunları kullanır; ölçüyü tek tek yazma.
+- **Ana Sayfa yatay kaydırma:** dikey çubuk çıkarken yatay çubuk açılıp kalıyordu (daraltılmış menü + en küçük pencere);
+  `Yerlesim` sonunda yeniden ölçülür, gerekirse gizlenir. Düzenekte "tara" modu pencereyi birçok boyuta getirip denetler.
 - Tema değiştirme arayüzü kaldırıldı (tek vurgu rengi kuralı). DevExpress yazıları `TurkceYerellestirme` ile Türkçe.
 - **Ekran ölçeklendirmesi (DPI):** kullanıcının ekranı %125; uygulama PerMonitorV2 çalışır. Koddan verilen sabit pikseller
   kendiliğinden büyümez: kontrol boyutları `LogicalToDeviceUnits(px)` ile ölçeklenir; **pencere yüksekliği sabit yazılmaz**,

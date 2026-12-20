@@ -993,3 +993,10 @@ avatar menüsü, durum çubuğu (Ollama kapalı → "Bekleniyor"/"Ulaşılamadı
 - **Denenenler (%125):** en küçük / orta / tam ekran, yönetici ve normal kullanıcı; 5 kez daralt-aç (genişlik hep 300 px = 240
   mantıksal), dört ekranda yatay kaydırma çubuğu yok, daraltılmış menüde her öğenin ipucu, Ollama erişilemezken kırmızı nokta,
   halka merkezi ölçümü, Yeni Proje formu (birincil düğme).
+
+### 9a düzeltmeleri (F5 kontrolünden sonra)
+- Ana Sayfa'da küçük pencerede (menü daraltılmış, 1000x660) yatay kaydırma çubuğu çıkıyordu: dikey çubuk belirirken içerik bir
+  anlığına sayfadan geniş kalıyor, yeniden hesaptan sonra da çubuk kapanmıyordu → yerleşim sonunda sayfa yeniden ölçülüyor,
+  içerik sığdığı hâlde açık kalan yatay çubuk gizleniyor. Test: pencere 100'den fazla boyuta getirildi (menü açık/daraltılmış), hiçbirinde çubuk yok.
+- Raporlar'daki alt toplam hücreleri çerçeveli kutular gibiydi → `AltToplamGorunumu` (Stil.cs) satırı düz çiziyor: üstte ince çizgi,
+  kalın yazı, hücre hizası korunuyor (olay güdümlü özel çizim: `CustomDrawFooter`, `CustomDrawFooterCell`).

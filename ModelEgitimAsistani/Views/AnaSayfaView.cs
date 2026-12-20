@@ -189,6 +189,14 @@ namespace ModelEgitimAsistani.Views
                 // Kaydırma çubuğu çıktı/kalktıysa kullanılabilir genişlik değişti: bir kez daha hesapla.
                 if (_sayfa.ClientSize.Width != sayfaGenisligi || _sayfa.ClientSize.Height != sayfaYuksekligi)
                     Yerlesim();
+
+                // Dikey çubuk çıkarken içerik bir anlığına sayfadan geniş kalıyor ve yatay çubuk açılıyordu; yeniden hesaptan
+                // sonra içerik sığsa da kapanmıyordu. Her şey genişliğe göre dizildiği için yatay kaydırmaya hiç gerek yok.
+                if (_yerlesimDerinligi == 1 && _sayfa.HorizontalScroll.Visible)
+                {
+                    _sayfa.PerformLayout();
+                    if (_sayfa.HorizontalScroll.Visible) _sayfa.HorizontalScroll.Visible = false;
+                }
             }
             finally
             {

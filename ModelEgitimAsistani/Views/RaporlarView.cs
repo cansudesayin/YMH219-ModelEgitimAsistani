@@ -65,6 +65,7 @@ namespace ModelEgitimAsistani.Views
                 "Dışa Aktar", satirGerekir: true, ipucu: "Raporu yazıcıya gönder");
 
             Liste.Gorunum.OptionsView.ShowFooter = true;   // alt toplam satırı
+            AltToplamGorunumu.Uygula(Liste.Gorunum);        // düz satır: üstte ince çizgi, kalın yazı
             // Sütun filtre düğmesi yok (arama kutusu ve rapor filtresi var): başlıkta yer kaplamasın, başlık kesilmesin.
             Liste.Gorunum.OptionsCustomization.AllowFilter = false;
             Liste.Gorunum.CustomSummaryCalculate += BosOlmayanlarinOrtalamasi;

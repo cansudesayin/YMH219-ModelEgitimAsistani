@@ -130,6 +130,39 @@ namespace ModelEgitimAsistani.Views.Ortak
         }
     }
 
+    /// <summary>Alt toplam satırı (tablo altbilgisi) görünümü.</summary>
+    public static class AltToplamGorunumu
+    {
+        /// <summary>
+        /// Alt toplam satırını DÜZ bir satır olarak çizer: üstünde ince çizgi, kalın yazı, hücre kutusu YOK.
+        /// (Temanın varsayılan çizimi her hücreyi çerçeveli kutu yapıyordu, giriş kutusuna benziyordu.)
+        /// Satırın ve hücrelerin çizimi DevExpress'in yerine olaylarla yapılır (<c>e.Handled = true</c>).
+        /// </summary>
+        public static void Uygula(GridView g)
+        {
+            g.CustomDrawFooter += (_, e) =>
+            {
+                using (var zemin = new SolidBrush(TemaRenkleri.KartZemini)) e.Cache.Graphics.FillRectangle(zemin, e.Bounds);
+                using (var kalem = new Pen(TemaRenkleri.Kenarlik, Math.Max(1, g.GridControl.LogicalToDeviceUnits(1))))
+                    e.Cache.Graphics.DrawLine(kalem, e.Bounds.Left, e.Bounds.Top, e.Bounds.Right, e.Bounds.Top);
+                e.Handled = true;
+            };
+            g.CustomDrawFooterCell += (_, e) =>
+            {
+                // Hizalama sütunun hücreleriyle aynı: sayılar sağda, metin solda.
+                var sagda = e.Column.AppearanceCell.HAlignment == HorzAlignment.Far ||
+                            (e.Column.AppearanceCell.HAlignment == HorzAlignment.Default && e.Appearance.HAlignment != HorzAlignment.Near);
+                var ic = g.GridControl.LogicalToDeviceUnits(4);   // hücre metniyle aynı hizada
+                var alan = Rectangle.Inflate(e.Bounds, -ic, 0);
+                using var yazi = new Font(AppearanceObject.DefaultFont, FontStyle.Bold);
+                TextRenderer.DrawText(e.Cache.Graphics, e.Info.DisplayText, yazi, alan, TemaRenkleri.Yazi,
+                    (sagda ? TextFormatFlags.Right : TextFormatFlags.Left) | TextFormatFlags.VerticalCenter |
+                    TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+                e.Handled = true;
+            };
+        }
+    }
+
     /// <summary>
     /// Gölgeli, yuvarlak köşeli kart görünümünde KAP (container): içine konan kontrol (tablo, grafik) kartın içini doldurur.
     /// İsteğe bağlı başlık kartın tepesine kalın yazılır. Ana Sayfa panelleri ve liste ekranlarındaki tablo bunu kullanır.
