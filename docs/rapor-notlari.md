@@ -1145,3 +1145,19 @@ kaydırma çubuğu olmadan denendi.
 
 Özel çizilen kartlar **opaktır** (zemin rengi ana kontrolden miras alınır): saydam kontroller kaydırmada ana zemini her adımda
 yeniden çizdirip sayfayı takıldırıyordu (bkz. Adım 9c).
+
+## Kurulum programı (setup.exe)
+
+- **Araç:** Inno Setup 6.7; betik `kurulum/ModelEgitimAsistani.iss`. Girdi, self-contained `dotnet publish` çıktısıdır (win-x64);
+  hedef bilgisayarda .NET ve DevExpress gerekmez.
+- **Türkçe sihirbaz:** Hoş geldiniz → Hedef klasör → Ek işlemler (masaüstü simgesi) → Kurulmaya hazır → Kuruluyor → Tamamlandı.
+  Sihirbaz görselleri uygulama simgesinden üretilir (`kurulum/sihirbaz-gorselleri.ps1`; %100 ve %250 ölçek).
+- **Kullanıcı başına kurulum** (`PrivilegesRequired=lowest`, `%LOCALAPPDATA%\Programs`). Zorluk: uygulama veritabanını exe'nin yanına
+  (`AppContext.BaseDirectory\Veri`) yazıyor; "Program Files"a kurulsaydı yazma izni olmadığı için veritabanı oluşturulamazdı.
+  Kod değiştirmek yerine yazılabilir bir kurulum konumu seçildi; yönetici izni de gerekmiyor.
+- **Kısayollar:** Başlat menüsünde uygulama, Örnek Veriler, Nasıl Çalıştırılır, Kaldır; isteğe bağlı masaüstü kısayolu.
+- **Kaldırma:** dosyalar, kısayollar, "Uygulamalar" kaydı ve çalışırken oluşan `Veri\` klasörü silinir (`[UninstallDelete]`).
+- **Zorluk:** `Compression=lzma2/ultra64` (64 MB sözlük + çok iş parçacığı) derleyicide "Out of memory" verdi; `lzma2/max` ile çözüldü
+  (paket 535 MB → kurulum programı ~171 MB).
+- **Deneme:** bu bilgisayarda kurulup açıldı (giriş ekranı, veritabanı oluştu) ve kaldırıldı (geride dosya/kısayol/kayıt kalmadı).
+  Adımların görüntüleri: `docs/rapor-gorselleri/kurulum/`.

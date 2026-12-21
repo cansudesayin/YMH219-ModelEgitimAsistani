@@ -108,31 +108,40 @@ Hangi parçaların özel çizildiği dahil ayrıntılı tablo: [docs/rapor-notla
 
 ## Çalıştırılabilir sürüm
 
-**v1.0** için .NET ve DevExpress kurulu olmayan bir bilgisayarda da çalışan, kendi çalışma ortamını içeren
-(self-contained, Windows 10 / 11, 64 bit) bir paket hazırlanmıştır: `ModelEgitimAsistani-v1.0-win-x64.zip` (~223 MB).
+**[⬇ Model Eğitim Asistanı v1.0 kurulum programını indir (Releases)](https://github.com/cansudesayin/YMH219-ModelEgitimAsistani/releases/tag/v1.0)**
+(`ModelEgitimAsistani-v1.0-Kurulum.exe`, ~171 MB)
 
-> Paket GitHub Releases'te **yayımlanmamaktadır**: arayüz bileşenleri DevExpress'in deneme sürümüdür ve deneme lisansı
-> DevExpress kütüphanelerinin yeniden dağıtılmasına izin vermez. Paket ders değerlendirmesi için doğrudan teslim edilir;
-> diğer kullanıcılar uygulamayı [kaynaktan derleyebilir](#kurulum-ve-çalıştırma).
+Kurulum programı uygulamayı kendi çalışma ortamıyla birlikte kurar (self-contained): hedef bilgisayarda **.NET veya
+DevExpress kurulu olması gerekmez.** Windows 10 / 11, 64 bit yeterlidir; yönetici izni istemez.
 
-Paketin içeriği:
+**Nasıl kurulur ve çalıştırılır**
+1. Releases sayfasından `ModelEgitimAsistani-v1.0-Kurulum.exe` dosyasını indirip çalıştırın. Windows SmartScreen uyarı
+   verirse **Ek bilgi → Yine de çalıştır** (kurulum programı imzalı değildir).
+2. Türkçe kurulum sihirbazında **Sonraki → Kur → Bitti**. İsteğe bağlı olarak masaüstü simgesi oluşturulur.
+3. Uygulamayı masaüstündeki veya Başlat menüsündeki **Model Eğitim Asistanı** kısayolundan açın. Açılışta
+   "About DevExpress" penceresi çıkarsa kapatın (arayüz bileşenleri deneme sürümüdür).
+4. `admin` / `admin123` ile giriş yapın. Örnek veri setleri: **Başlat menüsü → Model Eğitim Asistanı → Örnek Veriler**.
 
-```
-ModelEgitimAsistani-v1.0/
-├── NASIL-CALISTIRILIR.txt   kısa kullanım kılavuzu (demo hesabı, Ollama notu, kısa demo)
-├── Uygulama/                ModelEgitimAsistani.exe ve gerekli tüm dosyalar
-└── ornek-veriler/           örnek CSV / JSON / TXT veri setleri
-```
-
-**Nasıl çalıştırılır**
-1. Zip'in tamamını yazma izniniz olan bir klasöre çıkarın (ör. Masaüstü). `Program Files` içine çıkarmayın:
-   uygulama veritabanını kendi klasörüne (`Uygulama\Veri`) yazar.
-2. `Uygulama\ModelEgitimAsistani.exe` dosyasını çift tıklayın. Windows SmartScreen uyarı verirse
-   **Ek bilgi → Yine de çalıştır**. Açılışta "About DevExpress" penceresi çıkarsa kapatın (deneme sürümü bildirimi).
-3. `admin` / `admin123` ile giriş yapın; örnek veri setleri `ornek-veriler` klasöründedir.
+| Kurulumun yaptıkları | |
+|---|---|
+| Kurulum klasörü | `%LOCALAPPDATA%\Programs\ModelEgitimAsistani` (kullanıcı başına; veritabanı `Veri\` alt klasöründe oluşur) |
+| Başlat menüsü | Model Eğitim Asistanı, Örnek Veriler, Nasıl Çalıştırılır, Kaldır |
+| Masaüstü | Model Eğitim Asistanı kısayolu (isteğe bağlı) |
+| Kaldırma | Ayarlar → Uygulamalar veya Başlat menüsündeki "Kaldır"; veritabanı da silinir |
 
 Ollama kurulu değilse uygulama yine tam çalışır: öneriler **kural tabanlı** yapılır ve bu, öneri kartında ve durum
 çubuğunda açıkça gösterilir. Yapay zekâ önerisi için [Ollama bölümüne](#yapay-zekâ-için-ollama-wsl) bakın.
+
+Kurulum adımlarının ekran görüntüleri: [docs/rapor-gorselleri/kurulum/](docs/rapor-gorselleri/kurulum/).
+
+**Kurulum programını yeniden üretmek** ([Inno Setup 6](https://jrsoftware.org/isinfo.php) gerekir; betik: [`kurulum/ModelEgitimAsistani.iss`](kurulum/ModelEgitimAsistani.iss)):
+```bash
+dotnet publish ModelEgitimAsistani/ModelEgitimAsistani.csproj -c Release -r win-x64 --self-contained true -o dagitim/yayin
+"<Inno Setup klasörü>/ISCC.exe" kurulum/ModelEgitimAsistani.iss     # çıktı: dagitim/ModelEgitimAsistani-v1.0-Kurulum.exe
+```
+
+> Arayüz bileşenleri DevExpress'in deneme sürümüdür; deneme lisansı DevExpress kütüphanelerinin yeniden dağıtımını
+> kısıtlar. Kurulum programı yalnızca ders değerlendirmesi amacıyla paylaşılmaktadır.
 
 ## Kurulum ve çalıştırma
 

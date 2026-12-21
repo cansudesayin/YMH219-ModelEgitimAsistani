@@ -1,0 +1,64 @@
+﻿YAPAY ZEKÂ DESTEKLİ MODEL EĞİTİM ASİSTANI - SÜRÜM 1.0
+YMH 219 Nesne Tabanlı Programlama dönem projesi
+=====================================================
+
+ÇALIŞTIRMA
+----------
+Başlat menüsünden veya masaüstündeki "Model Eğitim Asistanı" kısayolundan açın.
+- Bilgisayarda .NET veya DevExpress kurulu olması GEREKMEZ; kurulum kendi çalışma
+  ortamını içerir. Windows 10 / 11, 64 bit yeterlidir.
+- Açılışta "About DevExpress" penceresi çıkarsa kapatın; arayüz bileşenleri
+  deneme sürümüdür, uygulama normal çalışmaya devam eder.
+- İlk açılışta veritabanı otomatik oluşturulur (kurulum klasöründe Veri\),
+  12 modellik Qwen kataloğu ve yönetici hesabı yüklenir.
+
+DEMO HESABI
+-----------
+   Kullanıcı adı : admin
+   Şifre         : admin123
+
+YAPAY ZEKÂ (OLLAMA) OLMADAN
+---------------------------
+Uygulama Ollama kurulu olmadan da TAM çalışır. Model önerileri bu durumda
+KURAL TABANLI yapılır ve bu, öneri kartında ve alttaki durum çubuğunda açıkça
+yazar ("Yapay zekâ: Ulaşılamadı" kırmızı nokta normaldir).
+
+Yapay zekâ önerisi istenirse: WSL2 (Ubuntu) içinde Ollama kurulup
+"ollama pull qwen2.5:3b" ile model indirilir ve "ollama serve" çalıştırılır;
+ardından durum çubuğundaki "Yeniden Dene"ye tıklanır. Adres ve model adı kurulum
+klasöründeki appsettings.json dosyasındadır (varsayılan http://localhost:11434).
+
+ÖRNEK VERİLER
+-------------
+Başlat menüsü -> Model Eğitim Asistanı -> Örnek Veriler
+(kurulum klasöründe "Örnek Veriler")
+
+   musteri-destek-sss.csv        45 soru-cevap çifti       -> Soru-Cevap
+   urun-yorumlari-duygu.json     60 ürün yorumu (duygu)    -> Sınıflandırma
+   nasreddin-hoca-fikralari.txt  12 fıkra                  -> Metin Üretimi
+   hatali-ornek.json             bilerek bozuk              -> Türkçe hata mesajı
+
+KISA DEMO
+---------
+1. admin / admin123 ile giriş yapın.
+2. Projeler -> Yeni: bir proje oluşturun.
+3. Veri Setleri -> Yeni: Örnek Veriler\musteri-destek-sss.csv dosyasını seçin,
+   "Analiz Et", ardından "Analiz Sonucu" (özet ve ilk 5 örnek).
+4. Öneriler -> Yeni: veri setini seçin; öneri kartını inceleyin (ⓘ açıklamalar,
+   tahmini eğitim süresi).
+5. Eğitim İşleri -> Yeni: öneriyi seçip "Simülasyon" ile kaydedin, Başlat.
+   Az veride turuncu doğrulama kaybı eğrisi bir noktadan sonra yükselir.
+6. Raporlar: rapor seçin, PDF'e / Excel'e aktarın.
+
+KALDIRMA
+--------
+Ayarlar -> Uygulamalar (veya Başlat menüsündeki "Kaldır" kısayolu).
+Kaldırma, uygulamanın veritabanını (Veri klasörü) da siler.
+
+NOTLAR
+------
+- Uygulama gerçek GPU eğitimi yapmaz; eğitim simüle edilir ya da
+  "Colab'a Aktar" ile Google Colab için hazır not defteri oluşturulur.
+- Veritabanını sıfırlamak için uygulama kapalıyken kurulum klasöründeki
+  Veri klasörünü silin.
+- Kaynak kod ve ayrıntılı belgeler: https://github.com/cansudesayin/YMH219-ModelEgitimAsistani
