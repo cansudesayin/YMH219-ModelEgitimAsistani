@@ -351,6 +351,7 @@ ModelEgitimAsistani/
 
 ## Belgeler
 
+- **Proje raporu:** [PDF](docs/YMH219-Proje-Raporu-Cansude-Sayin.pdf) · [Word](docs/YMH219-Proje-Raporu-Cansude-Sayin.docx)
 - [docs/proje-tasarimi.md](docs/proje-tasarimi.md): kapsam, mimari, veritabanı, sınıf yapısı ve tasarım kararları
 - [docs/rapor-notlari.md](docs/rapor-notlari.md): adım adım geliştirme notları, OOP kavramlarının yerleri, zorluklar,
   DevExpress bileşenleri ve özel çizim tablosu
